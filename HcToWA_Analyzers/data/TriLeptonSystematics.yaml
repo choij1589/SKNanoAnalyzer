@@ -1,0 +1,33 @@
+# Systematics of the HcToWA TriLepton SR RNTuples (2024; ChargedHiggsAnalysisV4 PLAN_Signal S4), read by
+# SystematicHelper with the TriLepton flags SRTree + RunSyst (MC only). No histogram lanes.
+# Event-loop systematics: one RNTuple SR_<CH>_<Syst>_{Up,Down} each, with the leptons (lane pT for the
+# selection, ordering and kinematics), jets and MET rebuilt as in DiLepton (DiLeptonSystematics.yaml).
+# Weight-only systematics: fields weight_<Syst>_{Up,Down} of SR_<CH>_Central (full weight with that one
+# factor varied). The trigger SF is that of the channel (EMuTrigSF: 1E2MU, DblMuTrigSF: 3MU); the
+# electron SFs are fields of both channels (= weight in 3MU). No top pT (Central has none).
+systematics:
+  - syst: JetRes
+    evtLoopAgain: true
+  - syst: JetEn
+    evtLoopAgain: true
+    source: total
+  - syst: ElectronRes
+    evtLoopAgain: true
+  - syst: ElectronEn
+    evtLoopAgain: true
+  - syst: MuonEn
+    evtLoopAgain: true
+  - syst: MuonRes
+    evtLoopAgain: true
+  - syst: UnclusteredEn
+    evtLoopAgain: true
+  - syst: PileupReweight
+  - syst: MuonIDSF
+  - syst: ElectronIDSF
+  - syst: ElectronRecoSF
+  - syst: EMuTrigSF
+  - syst: DblMuTrigSF
+  - syst: BtagSF_HFcorr
+  - syst: BtagSF_HFuncorr
+  - syst: BtagSF_LFcorr
+  - syst: BtagSF_LFuncorr

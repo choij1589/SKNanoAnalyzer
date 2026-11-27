@@ -16,9 +16,66 @@ using V = MyCorrection::variation;
 const char *kChName[TriLepton::kNCh] = {"1E2MU", "3MU"};
 const char *kRegName[TriLepton::kNReg] = {"SR", "ZFake", "ZG", "WZ"};
 const char *kLaneName[TriLepton::kNLane] = {"Central", "DYGVeto", "Nonprompt", "Nonprompt_Up",
-                                            "Nonprompt_Down"};
-// fakerate_HcToWA.json sets of the nonprompt lanes
-const char *kLaneKey[TriLepton::kNLane] = {"", "", "Central", "Total_Up", "Total_Down"};
+                                            "Nonprompt_Down", "Nonprompt_Mu_Up", "Nonprompt_Mu_Down",
+                                            "Nonprompt_El_Up", "Nonprompt_El_Down"};
+// fakerate_HcToWA.json sets of the nonprompt lanes: muon rates, electron rates (index into kRateKey)
+const char *kRateKey[3] = {"Central", "Total_Up", "Total_Down"};
+constexpr int kNNonpromptLanes = 7; // kNonprompt ... kNonpromptElDown
+const int kLaneRateMu[kNNonpromptLanes] = {0, 1, 2, 1, 2, 0, 0};
+const int kLaneRateEl[kNNonpromptLanes] = {0, 1, 2, 0, 0, 1, 2};
+// SR RNTuple weight fields of the nonprompt lanes (data), lanes kNonpromptUp ... kNonpromptElDown
+const char *kNonpromptField[kNNonpromptLanes - 1] = {
+    "weight_Nonprompt_Up", "weight_Nonprompt_Down", "weight_NonpromptMu_Up",
+    "weight_NonpromptMu_Down", "weight_NonpromptEl_Up", "weight_NonpromptEl_Down"};
+// SR RNTuple MC weight-only systematics (data/TriLeptonSystematics.yaml) and the trigger SF per channel
+const char *kTrigSyst[TriLepton::kNCh] = {"EMuTrigSF", "DblMuTrigSF"};
+// generator matching of the signal A -> mu mu daughters
+constexpr float kAMatchDR = 0.1f;
+constexpr int kPdgA = 36;
+
+using EvtVar = TriLepton::EvtVar;
+bool IsJetVar(EvtVar v) {
+    return v == EvtVar::JetResUp || v == EvtVar::JetResDown || v == EvtVar::JetEnUp || v == EvtVar::JetEnDown;
+}
+bool IsMuonVar(EvtVar v) {
+    return v == EvtVar::MuonEnUp || v == EvtVar::MuonEnDown || v == EvtVar::MuonResUp || v == EvtVar::MuonResDown;
+}
+bool IsElectronVar(EvtVar v) {
+    return v == EvtVar::ElectronEnUp || v == EvtVar::ElectronEnDown || v == EvtVar::ElectronResUp ||
+           v == EvtVar::ElectronResDown;
+}
+V JesVar(EvtVar v) { return v == EvtVar::JetEnUp ? V::up : (v == EvtVar::JetEnDown ? V::down : V::nom); }
+V JerVar(EvtVar v) { return v == EvtVar::JetResUp ? V::up : (v == EvtVar::JetResDown ? V::down : V::nom); }
+EvtVar EvtVarFromName(const std::string &syst, V var) {
+    const bool up = var == V::up;
+    if (syst == "JetRes") return up ? EvtVar::JetResUp : EvtVar::JetResDown;
+    if (syst == "JetEn") return up ? EvtVar::JetEnUp : EvtVar::JetEnDown;
+    if (syst == "ElectronRes") return up ? EvtVar::ElectronResUp : EvtVar::ElectronResDown;
+    if (syst == "ElectronEn") return up ? EvtVar::ElectronEnUp : EvtVar::ElectronEnDown;
+    if (syst == "MuonEn") return up ? EvtVar::MuonEnUp : EvtVar::MuonEnDown;
+    if (syst == "MuonRes") return up ? EvtVar::MuonResUp : EvtVar::MuonResDown;
+    if (syst == "UnclusteredEn") return up ? EvtVar::UnclusteredEnUp : EvtVar::UnclusteredEnDown;
+    throw SKNano::ConfigError("[TriLepton] unknown event-loop systematic '" + syst + "'");
+}
+// lane pT (as DiLepton::MuPt / ElPt)
+float MuPtVar(const MuonView &m, EvtVar v) {
+    switch (v) {
+    case EvtVar::MuonEnUp: return m.MomentumScaleUp();
+    case EvtVar::MuonEnDown: return m.MomentumScaleDown();
+    case EvtVar::MuonResUp: return m.MomentumResUp();
+    case EvtVar::MuonResDown: return m.MomentumResDown();
+    default: return m.Pt();
+    }
+}
+float ElPtVar(const ElectronView &e, EvtVar v) {
+    switch (v) {
+    case EvtVar::ElectronEnUp: return e.ScaleUpPt();
+    case EvtVar::ElectronEnDown: return e.ScaleDownPt();
+    case EvtVar::ElectronResUp: return e.SmearUpPt();
+    case EvtVar::ElectronResDown: return e.SmearDownPt();
+    default: return e.Pt();
+    }
+}
 // DYGto2LG generator phase space for the DY overlap removal (C1 (b)): leading prompt status-1
 // photon above this pT and this far from the prompt leptons. From the DYG LHE spectra of the step-1
 // test (2026-11-27, diag/lhe_photon_pt, diag/lhe_photon_dRl): pT(gamma) > 10 GeV, dR(gamma, l) > 0.1,
@@ -87,6 +144,12 @@ void TriLepton::initializeAnalyzer() {
             throw SKNano::ConfigError("[TriLepton] data stream " + std::string(DataStream.Data()) +
                                       " feeds no requested channel");
     }
+    srTree_ = HasFlag("SRTree");
+    runSyst_ = HasFlag("RunSyst") && !IsDATA;
+    btagEffHists_ = HasFlag("BTagEffHists") && !IsDATA;
+    isSignal_ = !IsDATA && MCSample.Contains("TTToHcToWAToMuMu");
+    if (runSyst_ && !srTree_)
+        throw SKNano::ConfigError("[TriLepton] RunSyst only acts on the SR RNTuples: add SRTree");
 
     if (!IsDATA) {
         LoadBTagCorrections();
@@ -138,7 +201,7 @@ void TriLepton::initializeAnalyzer() {
     for (int r = 0; r < kNReg; ++r) {
         if (IsDATA) {
             booked_[r][kCentral] = (r != kSR); // blinded SR
-            booked_[r][kNonprompt] = booked_[r][kNonpromptUp] = booked_[r][kNonpromptDown] = true;
+            for (int l = kNonprompt; l <= kNonpromptElDown; ++l) booked_[r][l] = true;
         } else {
             booked_[r][kCentral] = true;
             booked_[r][kDYGVeto] = isDY2J_;
@@ -161,8 +224,115 @@ void TriLepton::initializeAnalyzer() {
             }
         }
     }
+    if (btagEffHists_) BookBTagEffHists();
+    if (srTree_) BookTrees();
     cout << "[TriLepton] 1E2Mu " << run1E2Mu_ << ", 3Mu " << run3Mu_ << ", conversion sample " << isConvSample_
-         << ", DY 2J " << isDY2J_ << ", stitch max " << stitchMax_ << (IsDATA ? ", data: SR blinded" : "") << endl;
+         << ", DY 2J " << isDY2J_ << ", stitch max " << stitchMax_ << (IsDATA ? ", data: SR blinded" : "")
+         << ", SRTree " << srTree_ << ", RunSyst " << runSyst_ << ", BTagEffHists " << btagEffHists_
+         << ", signal " << isSignal_ << endl;
+}
+
+// ---------------------------------------------------------------------------
+// SR RNTuples (PLAN_Signal S3, S4, S5). One RNTuple per channel and lane; every field is bound to tv_.
+void TriLepton::BookTrees() {
+    activeEvtVars_.assign(1, EvtVar::Central);
+    std::vector<std::pair<EvtVar, std::string>> evtLanes;
+    std::vector<std::string> weightSysts;
+    if (runSyst_) {
+        const char *home = std::getenv("SKNANO_HOME");
+        if (!home) throw SKNano::ConfigError("[TriLepton] SKNANO_HOME not set");
+        std::string yaml;
+        for (const char *sub : {"/analysis_modules/HcToWA_Analyzers", "/HcToWA_Analyzers"}) {
+            const std::string candidate = std::string(home) + sub + "/data/TriLeptonSystematics.yaml";
+            if (FILE *fp = std::fopen(candidate.c_str(), "r")) {
+                std::fclose(fp);
+                yaml = candidate;
+                break;
+            }
+        }
+        if (yaml.empty())
+            throw SKNano::ConfigError("[TriLepton] TriLeptonSystematics.yaml not found under " + std::string(home));
+        cout << "[TriLepton] systematics: " << yaml << endl;
+        systHelper_ = std::make_unique<SystematicHelper>(yaml, MCSample, DataEra);
+        for (const auto &it : *systHelper_) {
+            if (it.iter_name == "Central") continue;
+            const EvtVar v = EvtVarFromName(it.syst_name, it.variation);
+            evtLanes.emplace_back(v, it.iter_name);
+            activeEvtVars_.push_back(v);
+        }
+        weightSysts = systHelper_->getWeightOnlySystematics();
+    }
+
+    auto bindBase = [&](AnalyzerCore::RNTupleHandle &h) {
+        h.Field("mass1", tv_.mass1).Field("mass2", tv_.mass2).Field("pT1", tv_.pT1).Field("pT2", tv_.pT2)
+            .Field("weight", tv_.weight).Field("nJets", tv_.nJets).Field("nBJets", tv_.nBJets)
+            .Field("run", tv_.run).Field("lumi", tv_.lumi).Field("event", tv_.event);
+    };
+    for (int ch = 0; ch < kNCh; ++ch) {
+        if ((ch == k1E2Mu && !run1E2Mu_) || (ch == k3Mu && !run3Mu_)) continue;
+        const std::string prefix = std::string("SR_") + kChName[ch] + "_";
+        auto &lanes = treeLanes_[ch];
+        if (IsDATA) {
+            // nonprompt sideband only: the tight SR data stay blinded
+            TreeLane l;
+            l.name = "Nonprompt";
+            l.handle = BookRNTuple(prefix + l.name);
+            bindBase(l.handle);
+            for (int k = 0; k < kNNonpromptLanes - 1; ++k) l.handle.Field(kNonpromptField[k], tv_.wVar[k]);
+            lanes.push_back(std::move(l));
+            continue;
+        }
+        // MC Central: weight-only variations as fields
+        auto &wf = wFields_[ch];
+        for (const auto &name : weightSysts) {
+            int factor = -1, up = 1, down = 2;
+            if (name == "PileupReweight") factor = kWPU;
+            else if (name == "MuonIDSF") factor = kWMuID;
+            else if (name == "ElectronIDSF") factor = kWElID;
+            else if (name == "ElectronRecoSF") factor = kWElReco;
+            else if (name == "EMuTrigSF" || name == "DblMuTrigSF") {
+                if (name != kTrigSyst[ch]) continue; // the trigger SF of the other channel
+                factor = kWTrig;
+            } else if (name.rfind("BtagSF_", 0) == 0) {
+                factor = kWBTag;
+                if (name == "BtagSF_HFcorr") { up = kBTagHFcorrUp; down = kBTagHFcorrDown; }
+                else if (name == "BtagSF_HFuncorr") { up = kBTagHFuncorrUp; down = kBTagHFuncorrDown; }
+                else if (name == "BtagSF_LFcorr") { up = kBTagLFcorrUp; down = kBTagLFcorrDown; }
+                else if (name == "BtagSF_LFuncorr") { up = kBTagLFuncorrUp; down = kBTagLFuncorrDown; }
+                else throw SKNano::ConfigError("[TriLepton] unknown b-tag systematic " + name);
+            } else {
+                throw SKNano::ConfigError("[TriLepton] unknown weight systematic '" + name + "'");
+            }
+            wf.push_back({"weight_" + name + "_Up", factor, up});
+            wf.push_back({"weight_" + name + "_Down", factor, down});
+        }
+        if (static_cast<int>(wf.size()) > kMaxWFields)
+            throw SKNano::LogicError("[TriLepton] too many weight fields");
+        TreeLane central;
+        central.name = "Central";
+        central.handle = BookRNTuple(prefix + central.name);
+        bindBase(central.handle);
+        for (std::size_t k = 0; k < wf.size(); ++k) central.handle.Field(wf[k].name, tv_.wVar[k]);
+        if (isSignal_) {
+            central.handle.Field("matchedPair", tv_.matchedPair).Field("w_scale", tv_.wScale)
+                .Field("w_pdf", tv_.wPdf).Field("w_ps", tv_.wPs);
+        }
+        lanes.push_back(std::move(central));
+        for (const auto &el : evtLanes) {
+            TreeLane l;
+            l.var = el.first;
+            l.name = el.second;
+            l.handle = BookRNTuple(prefix + l.name);
+            bindBase(l.handle);
+            if (isSignal_) l.handle.Field("matchedPair", tv_.matchedPair);
+            lanes.push_back(std::move(l));
+        }
+        cout << "[TriLepton] SR RNTuples " << kChName[ch] << ":";
+        for (const auto &l : lanes) cout << " " << prefix << l.name;
+        cout << "; Central weight fields:";
+        for (const auto &f : wf) cout << " " << f.name;
+        cout << endl;
+    }
 }
 
 float TriLepton::Rate(bool muon, float absEta, float ptcorr, const std::string &key) const {
@@ -222,90 +392,151 @@ bool TriLepton::GenPhotonInDYGPhaseSpace() {
     return best > kDYGPhoPtMin && dmin > kDYGPhoDRMin;
 }
 
-void TriLepton::executeEvent() {
-    Event ev = GetEvent();
-    if (lumi_ < 0.f) lumi_ = IsDATA ? 1.f : ev.GetTriggerLumi("Full");
-    const float w0 = IsDATA ? 1.f : MCweight() * lumi_;
-
-    // photon-pT stitching of TTG / DYG (before anything else, also for the diagnostics)
-    if (hasLHEPhoton_) {
-        const float ptg = LeadingLHEPhotonPt();
-        const bool keep = stitchMax_ < 0.f || ptg < stitchMax_;
-        hStitch_.Fill(keep ? 1. : 0., w0);
-        if (!keep) return;
+// ---------------------------------------------------------------------------
+// Signal generator truth: status-1 muons whose first ancestor that is not a muon copy is the A.
+void TriLepton::FindGenAMuons() {
+    genAMu_.clear();
+    const int n = static_cast<int>(gens_.size());
+    for (int i = 0; i < n; ++i) {
+        const auto g = gens_[i];
+        if (g.Status() != 1 || std::abs(g.PdgId()) != 13) continue;
+        int mom = g.MotherIndex();
+        for (int step = 0; step < n && mom >= 0 && mom < n && std::abs(gens_[mom].PdgId()) == 13; ++step)
+            mom = gens_[mom].MotherIndex();
+        if (mom >= 0 && mom < n && std::abs(gens_[mom].PdgId()) == kPdgA) genAMu_.push_back(i);
     }
-    bool dygPhase = false;
-    if (!IsDATA && (isDY2J_ || hGenPhoPt_)) {
-        gens_ = GetAllGenViews();
-        dygPhase = GenPhotonInDYGPhaseSpace();
-    }
+}
 
-    jets_ = GetAllJetViews();
-    if (!PassEventFilters(jets_, ev)) return;
-    if (!PassJetVetoMap(jets_, "jetvetomap")) return;
-
-    muons_ = GetAllMuonViews();
-    electrons_ = GetAllElectronViews();
-    EvaluateMuonIDs(muons_, muBits_);
-    EvaluateElectronIDs(electrons_, Rho_fixedGridRhoFastjetAll, elBits_);
-
-    std::vector<std::size_t> mu, elVeto, el;
-    for (std::size_t i = 0; i < muBits_.size(); ++i)
-        if ((muBits_[i] & kLoose) && std::fabs(muons_[i].Eta()) < 2.4f && muons_[i].Pt() > 10.f) mu.push_back(i);
-    for (std::size_t i = 0; i < elBits_.size(); ++i)
-        if ((elBits_[i] & kLoose) && std::fabs(electrons_[i].Eta()) < 2.5f && electrons_[i].Pt() > 10.f) {
-            elVeto.push_back(i);
-            if (electrons_[i].Pt() > 15.f) el.push_back(i);
+// 3MU: 1 = the lower-mass pair is the generator A pair, 2 = the higher-mass pair, 0 = neither;
+// 1E2MU: 1 = the muon pair is the A pair. A reconstructed muon matches the closest A daughter within
+// dR < 0.1; a pair matches when its two muons match the two different A daughters.
+int TriLepton::MatchedPair(const Cand &c) const {
+    auto match = [&](int raw) {
+        if (raw < 0) return -1;
+        const auto m = muons_[raw];
+        float best = kAMatchDR;
+        int out = -1;
+        for (int g : genAMu_) {
+            const float d = DR(m.Eta(), m.Phi(), gens_[g].Eta(), gens_[g].Phi());
+            if (d < best) {
+                best = d;
+                out = g;
+            }
         }
-    std::sort(mu.begin(), mu.end(), [&](std::size_t a, std::size_t b) { return muons_[a].Pt() > muons_[b].Pt(); });
-    std::sort(el.begin(), el.end(), [&](std::size_t a, std::size_t b) { return electrons_[a].Pt() > electrons_[b].Pt(); });
+        return out;
+    };
+    for (int p = 0; p < 2; ++p) {
+        const int a = match(c.pairMu[p][0]), b = match(c.pairMu[p][1]);
+        if (a >= 0 && b >= 0 && a != b) return p + 1;
+    }
+    return 0;
+}
 
-    const bool is1E2Mu = run1E2Mu_ && mu.size() == 2 && elVeto.size() == 1 && el.size() == 1;
-    const bool is3Mu = run3Mu_ && mu.size() == 3 && elVeto.empty();
-    if (!is1E2Mu && !is3Mu) return;
+// MET of a lane: PUPPI (UE variation for UnclusteredEn) with the jet, muon and electron propagation
+// of that lane (Central: all nominal, as the histograms).
+float TriLepton::LaneMET(EvtVar v, const Event &ev) const {
+    Particle raw;
+    if (v == EvtVar::UnclusteredEnUp)
+        raw = ev.GetMETVector(Event::MET_Type::PUPPI, SKNano::Variation::up, Event::MET_Syst::UE);
+    else if (v == EvtVar::UnclusteredEnDown)
+        raw = ev.GetMETVector(Event::MET_Type::PUPPI, SKNano::Variation::down, Event::MET_Syst::UE);
+    else
+        raw = ev.GetMETVector(Event::MET_Type::PUPPI);
+    const V ms = v == EvtVar::MuonEnUp ? V::up : (v == EvtVar::MuonEnDown ? V::down : V::nom);
+    const V mr = v == EvtVar::MuonResUp ? V::up : (v == EvtVar::MuonResDown ? V::down : V::nom);
+    const V es = v == EvtVar::ElectronEnUp ? V::up : (v == EvtVar::ElectronEnDown ? V::down : V::nom);
+    const V er = v == EvtVar::ElectronResUp ? V::up : (v == EvtVar::ElectronResDown ? V::down : V::nom);
+    Particle z1, z2, z3;
+    PropagateJetSystToMET(jets_, z1, JesVar(v), JerVar(v));
+    PropagateMuonCorrToMET(muons_, z2, ms, mr);
+    PropagateElectronCorrToMET(electrons_, z3, es, er);
+    return static_cast<float>(std::hypot(raw.Px() + z1.Px() + z2.Px() + z3.Px(),
+                                         raw.Py() + z1.Py() + z2.Py() + z3.Py()));
+}
+
+// ---------------------------------------------------------------------------
+// Selection of one lane, up to the region flags. The Central lane fills the cutflow and the truth
+// prefilter histogram and is the selection of the histograms; the other lanes use the lane pT of the
+// leptons (selection, ordering, kinematics), the lane jets and the lane MET. The truth classification
+// uses the nominal lepton kinematics in every lane.
+bool TriLepton::SelectLane(EvtVar v, const Event &ev, float w0, Cand &c) {
+    const bool central = v == EvtVar::Central;
+    const EvtVar mv = IsMuonVar(v) ? v : EvtVar::Central;
+    const EvtVar evv = IsElectronVar(v) ? v : EvtVar::Central;
+    lanePtMu_.resize(muBits_.size());
+    lanePtEl_.resize(elBits_.size());
+    for (std::size_t i = 0; i < muBits_.size(); ++i)
+        lanePtMu_[i] = (muBits_[i] & kLoose) ? MuPtVar(muons_[i], mv) : 0.f;
+    for (std::size_t i = 0; i < elBits_.size(); ++i)
+        lanePtEl_[i] = (elBits_[i] & kLoose) ? ElPtVar(electrons_[i], evv) : 0.f;
+
+    c.mu.clear();
+    c.elVeto.clear();
+    c.el.clear();
+    for (std::size_t i = 0; i < muBits_.size(); ++i)
+        if ((muBits_[i] & kLoose) && std::fabs(muons_[i].Eta()) < 2.4f && lanePtMu_[i] > 10.f) c.mu.push_back(i);
+    for (std::size_t i = 0; i < elBits_.size(); ++i)
+        if ((elBits_[i] & kLoose) && std::fabs(electrons_[i].Eta()) < 2.5f && lanePtEl_[i] > 10.f) {
+            c.elVeto.push_back(i);
+            if (lanePtEl_[i] > 15.f) c.el.push_back(i);
+        }
+    std::sort(c.mu.begin(), c.mu.end(), [&](std::size_t a, std::size_t b) { return lanePtMu_[a] > lanePtMu_[b]; });
+    std::sort(c.el.begin(), c.el.end(), [&](std::size_t a, std::size_t b) { return lanePtEl_[a] > lanePtEl_[b]; });
+    const auto &mu = c.mu;
+    const auto &el = c.el;
+
+    const bool is1E2Mu = run1E2Mu_ && mu.size() == 2 && c.elVeto.size() == 1 && el.size() == 1;
+    const bool is3Mu = run3Mu_ && mu.size() == 3 && c.elVeto.empty();
+    if (!is1E2Mu && !is3Mu) return false;
     const int ch = is1E2Mu ? k1E2Mu : k3Mu;
+    c.ch = ch;
 
     bool allTight = true;
     for (auto i : mu) if (!(muBits_[i] & kTight)) allTight = false;
     for (auto i : el) if (!(elBits_[i] & kTight)) allTight = false;
-    if (!IsDATA && !allTight) return; // MC: prompt mode only
+    c.allTight = allTight;
+    if (!IsDATA && !allTight) return false; // MC: prompt mode only
     // data, tight: no preselection cutflow (blinded SR events would enter it); region bins only
     auto &cf = allTight ? cutflow_[ch] : cutflowLNT_[ch];
-    const bool fillPre = !(IsDATA && allTight);
+    const bool fillPre = central && !(IsDATA && allTight);
     auto cut = [&](int bin) { if (fillPre) cf.Fill(bin, allTight ? w0 : 1.f); };
     cut(0);
 
     if (ch == k1E2Mu) {
         if (!ev.PassTrigger(RVec<TString>{"HLT_Mu23_TrkIsoVVL_Ele12_CaloIdL_TrackIdL_IsoVL_DZ",
-                                          "HLT_Mu8_TrkIsoVVL_Ele23_CaloIdL_TrackIdL_IsoVL_DZ"})) return;
+                                          "HLT_Mu8_TrkIsoVVL_Ele23_CaloIdL_TrackIdL_IsoVL_DZ"})) return false;
         cut(1);
-        const float pm1 = muons_[mu[0]].Pt(), pe = electrons_[el[0]].Pt();
-        if (!((pm1 > 25.f && pe > 15.f) || (pm1 > 10.f && pe > 25.f))) return;
+        const float pm1 = lanePtMu_[mu[0]], pe = lanePtEl_[el[0]];
+        if (!((pm1 > 25.f && pe > 15.f) || (pm1 > 10.f && pe > 25.f))) return false;
     } else {
-        if (!ev.PassTrigger(TString("HLT_Mu17_TrkIsoVVL_Mu8_TrkIsoVVL_DZ_Mass3p8"))) return;
+        if (!ev.PassTrigger(TString("HLT_Mu17_TrkIsoVVL_Mu8_TrkIsoVVL_DZ_Mass3p8"))) return false;
         cut(1);
-        if (!(muons_[mu[0]].Pt() > 20.f && muons_[mu[1]].Pt() > 10.f && muons_[mu[2]].Pt() > 10.f)) return;
+        if (!(lanePtMu_[mu[0]] > 20.f && lanePtMu_[mu[1]] > 10.f && lanePtMu_[mu[2]] > 10.f)) return false;
     }
     cut(2);
 
     // pT_corr-scaled four-vectors (identity for tight leptons)
-    std::vector<TLorentzVector> pm, pe;
+    auto &pm = c.pm;
+    auto &pe = c.pe;
+    pm.clear();
+    pe.clear();
     for (auto i : mu) {
         const auto m = muons_[i];
-        pm.push_back(P4(PtCorr(m.Pt(), m.MiniPFRelIso()), m.Eta(), m.Phi(), m.M()));
+        pm.push_back(P4(PtCorr(lanePtMu_[i], m.MiniPFRelIso()), m.Eta(), m.Phi(), m.M()));
     }
     for (auto i : el) {
         const auto e = electrons_[i];
-        pe.push_back(P4(PtCorr(e.Pt(), e.MiniPFRelIso()), e.Eta(), e.Phi(), 0.f));
+        pe.push_back(P4(PtCorr(lanePtEl_[i], e.MiniPFRelIso()), e.Eta(), e.Phi(), 0.f));
     }
 
-    Vals x{};
+    Vals &x = c.x;
+    x = Vals{};
     std::fill(std::begin(x.has), std::end(x.has), false);
     bool onZ = false, allOffZ = false;
     if (ch == k1E2Mu) {
-        if (muons_[mu[0]].Charge() + muons_[mu[1]].Charge() != 0) return;
+        if (muons_[mu[0]].Charge() + muons_[mu[1]].Charge() != 0) return false;
         const float mll = (pm[0] + pm[1]).M();
-        if (!(mll > 12.f)) return;
+        if (!(mll > 12.f)) return false;
         onZ = std::fabs(mll - kMZ) < 10.f;
         allOffZ = !onZ;
         x.v[kPairMass] = mll; x.has[kPairMass] = true;
@@ -315,16 +546,20 @@ void TriLepton::executeEvent() {
         x.v[kZMass] = mll; x.has[kZMass] = true;
         x.v[kNonZPt] = pe[0].Pt(); x.has[kNonZPt] = true;
         x.v[kNonZEta] = pe[0].Eta(); x.has[kNonZEta] = true;
+        c.mass1 = mll;
+        c.pT1 = static_cast<float>((pm[0] + pm[1]).Pt());
+        c.mass2 = c.pT2 = -1.f;
+        c.pairMu = {{{{static_cast<int>(mu[0]), static_cast<int>(mu[1])}}, {{-1, -1}}}};
     } else {
         const int q = muons_[mu[0]].Charge() + muons_[mu[1]].Charge() + muons_[mu[2]].Charge();
-        if (std::abs(q) != 1) return;
+        if (std::abs(q) != 1) return false;
         int os = -1;
         for (int a = 0; a < 3; ++a)
             if (muons_[mu[a]].Charge() != muons_[mu[(a + 1) % 3]].Charge() &&
                 muons_[mu[a]].Charge() != muons_[mu[(a + 2) % 3]].Charge()) os = a;
         const int ss1 = (os + 1) % 3, ss2 = (os + 2) % 3;
         const float m1 = (pm[ss1] + pm[os]).M(), m2 = (pm[ss2] + pm[os]).M();
-        if (!(m1 > 12.f && m2 > 12.f)) return;
+        if (!(m1 > 12.f && m2 > 12.f)) return false;
         onZ = std::fabs(m1 - kMZ) < 10.f || std::fabs(m2 - kMZ) < 10.f;
         allOffZ = std::fabs(m1 - kMZ) > 10.f && std::fabs(m2 - kMZ) > 10.f;
         x.v[kPairLowM] = std::min(m1, m2); x.has[kPairLowM] = true;
@@ -338,17 +573,29 @@ void TriLepton::executeEvent() {
         x.v[kZMass] = z1 ? m1 : m2; x.has[kZMass] = true;
         x.v[kNonZPt] = pm[nonZ].Pt(); x.has[kNonZPt] = true;
         x.v[kNonZEta] = pm[nonZ].Eta(); x.has[kNonZEta] = true;
+        // SR RNTuple: pair 1 = lower mass, pair 2 = higher mass
+        const int lo = m1 <= m2 ? ss1 : ss2, hi = m1 <= m2 ? ss2 : ss1;
+        c.mass1 = std::min(m1, m2);
+        c.mass2 = std::max(m1, m2);
+        c.pT1 = static_cast<float>((pm[lo] + pm[os]).Pt());
+        c.pT2 = static_cast<float>((pm[hi] + pm[os]).Pt());
+        c.pairMu = {{{{static_cast<int>(mu[lo]), static_cast<int>(mu[os])}},
+                     {{static_cast<int>(mu[hi]), static_cast<int>(mu[os])}}}};
     }
     x.v[kMu1Pt] = pm[0].Pt(); x.has[kMu1Pt] = true;
     x.v[kMu2Pt] = pm[1].Pt(); x.has[kMu2Pt] = true;
     x.v[kMu1Eta] = pm[0].Eta(); x.has[kMu1Eta] = true;
     x.v[kMu2Eta] = pm[1].Eta(); x.has[kMu2Eta] = true;
+    c.onZ = onZ;
+    c.allOffZ = allOffZ;
     cut(3);
 
     // truth (MC): lepton types, conversion filter with the veto (C2)
     int category = 0; // 0 prompt, 1 conversion, 2 conversion + fake (vetoed), 3 fake, 4 type 0 present
-    std::vector<int> types;
-    std::vector<std::pair<int, int>> elTypeFlav;
+    auto &types = c.types;
+    auto &elTypeFlav = c.elTypeFlav;
+    types.clear();
+    elTypeFlav.clear();
     if (!IsDATA) {
         gens_ = GetAllGenViews(); // cached per entry by the framework
         truthTool_.SetEvent(&gens_);
@@ -370,24 +617,29 @@ void TriLepton::executeEvent() {
             else if (t == 0) err = true;
         }
         category = conv ? (fake ? 2 : 1) : (fake ? 3 : (err ? 4 : 0));
-        truthPre_[ch].Fill(static_cast<double>(category), static_cast<double>(w0));
-        if (isConvSample_ && category != 1) return;
+        if (central) truthPre_[ch].Fill(static_cast<double>(category), static_cast<double>(w0));
+        if (isConvSample_ && category != 1) return false;
     }
+    c.category = category;
     cut(4);
 
     // jets cleaned from the veto leptons
-    auto idx = SelectJetIndices(jets_, JetView::JetID::TIGHT, 20.f, 2.5f);
-    idx = RemoveOverlapIndices(jets_, idx, electrons_, elVeto, 0.4f);
+    const V jes = JesVar(v), jer = JerVar(v);
+    auto idx = SelectJetIndices(jets_, JetView::JetID::TIGHT, 20.f, 2.5f, jes, jer);
+    idx = RemoveOverlapIndices(jets_, idx, electrons_, c.elVeto, 0.4f);
     idx = RemoveOverlapIndices(jets_, idx, muons_, mu, 0.4f);
-    const auto sj = SelectJetViews(jets_, std::move(idx), V::nom, V::nom);
-    std::vector<bool> tagged(sj.size(), false);
+    c.sj = SelectJetViews(jets_, std::move(idx), jes, jer);
+    const auto &sj = c.sj;
+    c.tagged.assign(sj.size(), false);
     int nB = 0;
     for (std::size_t k = 0; k < sj.size(); ++k)
         if (sj[k].GetTaggerResult(JetTagging::JetFlavTagger::ParT, JetTagging::JetFlavTaggerScoreType::B) > bTagWP) {
-            tagged[k] = true;
+            c.tagged[k] = true;
             ++nB;
         }
     const int nJ = static_cast<int>(sj.size());
+    c.nJ = nJ;
+    c.nB = nB;
     {
         int lead = -1;
         for (int k = 0; k < nJ; ++k)
@@ -399,18 +651,13 @@ void TriLepton::executeEvent() {
     }
     x.v[kNJets] = static_cast<float>(nJ); x.has[kNJets] = true;
     x.v[kNBJets] = static_cast<float>(nB); x.has[kNBJets] = true;
-    float met = 0.f;
-    {
-        Particle raw = ev.GetMETVector(Event::MET_Type::PUPPI), z1, z2, z3;
-        PropagateJetSystToMET(jets_, z1);
-        PropagateMuonCorrToMET(muons_, z2);
-        PropagateElectronCorrToMET(electrons_, z3);
-        met = static_cast<float>(std::hypot(raw.Px() + z1.Px() + z2.Px() + z3.Px(),
-                                            raw.Py() + z1.Py() + z2.Py() + z3.Py()));
-    }
+    // b-tag efficiency cross-check (S1 (b)): jets of the preselected tight MC events, gen x norm x PU
+    if (central && btagEffHists_ && !IsDATA)
+        FillBTagEffHists(sj, w0 * myCorr->GetPUWeight(ev.nTrueInt(), V::nom));
+    const float met = LaneMET(v, ev);
     x.v[kMET] = met; x.has[kMET] = true;
 
-    std::array<bool, kNReg> inReg{};
+    auto &inReg = c.inReg;
     inReg[kSR] = nJ >= 2 && nB >= 1;
     inReg[kZFake] = nJ >= 2 && nB == 0 && onZ;
     inReg[kZG] = met < 40.f && nB == 0 && allOffZ && std::fabs(x.v[kM3l] - kMZ) < 10.f;
@@ -418,62 +665,208 @@ void TriLepton::executeEvent() {
     if (IsDATA && allTight) inReg[kSR] = false; // blinded
     bool any = false;
     for (int r = 0; r < kNReg; ++r) any = any || inReg[r];
-    if (!any) return;
+    return any;
+}
 
-    if (allTight) {
-        float w = w0;
-        if (!IsDATA) {
-            w *= myCorr->GetPUWeight(ev.nTrueInt(), V::nom);
-            std::vector<TrigLep> tl;
-            for (auto i : mu) {
-                w *= MuonIDSF(muons_[i].Eta(), muons_[i].Pt(), 0);
-                tl.push_back({true, std::fabs(muons_[i].Eta()), muons_[i].Pt()});
-            }
-            for (auto i : el) {
-                const auto e = electrons_[i];
-                w *= myCorr->GetElectronRECOSF(e, V::nom) * ElectronIDSF(e.ScEta(), e.Pt(), 0);
-                tl.push_back({false, std::fabs(e.ScEta()), e.Pt()});
-            }
-            w *= TrigSF(ch == k1E2Mu ? kTrigEMu : kTrigDblMu, tl, 0);
-            std::vector<BTagJet> bj;
-            bj.reserve(sj.size());
-            for (std::size_t k = 0; k < sj.size(); ++k)
-                bj.push_back({sj[k].Pt(), sj[k].Eta(), static_cast<int>(sj[k].HadronFlavour()), static_cast<bool>(tagged[k])});
-            std::array<float, kNBTagLanes> bw;
-            BTagWeights(bj, false, bw);
-            w *= bw[kBTagNom];
+// ---------------------------------------------------------------------------
+// MC weight of a tight event (C5), in the factor order of the histograms. With allVar the per-factor
+// values (index 0 nominal, 1 up, 2 down; b tag: BTagLane) for the SR RNTuple weight fields.
+float TriLepton::MCWeight(const Event &ev, float w0, const Cand &c, bool allVar,
+                          std::array<std::array<float, kNBTagLanes>, kNWFactors> &fv) const {
+    for (auto &a : fv) a.fill(1.f);
+    float w = w0;
+    const float pu = myCorr->GetPUWeight(ev.nTrueInt(), V::nom);
+    w *= pu;
+    fv[kWPU][0] = pu;
+    if (allVar) {
+        fv[kWPU][1] = myCorr->GetPUWeight(ev.nTrueInt(), V::up);
+        fv[kWPU][2] = myCorr->GetPUWeight(ev.nTrueInt(), V::down);
+    }
+    std::vector<TrigLep> tl;
+    for (auto i : c.mu) {
+        const float sf = MuonIDSF(muons_[i].Eta(), muons_[i].Pt(), 0);
+        w *= sf;
+        fv[kWMuID][0] *= sf;
+        if (allVar) {
+            fv[kWMuID][1] *= MuonIDSF(muons_[i].Eta(), muons_[i].Pt(), 1);
+            fv[kWMuID][2] *= MuonIDSF(muons_[i].Eta(), muons_[i].Pt(), 2);
         }
+        tl.push_back({true, std::fabs(muons_[i].Eta()), muons_[i].Pt()});
+    }
+    for (auto i : c.el) {
+        const auto e = electrons_[i];
+        const float reco = myCorr->GetElectronRECOSF(e, V::nom);
+        const float id = ElectronIDSF(e.ScEta(), e.Pt(), 0);
+        w *= reco * id;
+        fv[kWElReco][0] *= reco;
+        fv[kWElID][0] *= id;
+        if (allVar) {
+            fv[kWElReco][1] *= myCorr->GetElectronRECOSF(e, V::up);
+            fv[kWElReco][2] *= myCorr->GetElectronRECOSF(e, V::down);
+            fv[kWElID][1] *= ElectronIDSF(e.ScEta(), e.Pt(), 1);
+            fv[kWElID][2] *= ElectronIDSF(e.ScEta(), e.Pt(), 2);
+        }
+        tl.push_back({false, std::fabs(e.ScEta()), e.Pt()});
+    }
+    const int set = c.ch == k1E2Mu ? kTrigEMu : kTrigDblMu;
+    const float trig = TrigSF(set, tl, 0);
+    w *= trig;
+    fv[kWTrig][0] = trig;
+    if (allVar) {
+        fv[kWTrig][1] = TrigSF(set, tl, 1);
+        fv[kWTrig][2] = TrigSF(set, tl, 2);
+    }
+    std::vector<BTagJet> bj;
+    bj.reserve(c.sj.size());
+    for (std::size_t k = 0; k < c.sj.size(); ++k)
+        bj.push_back({c.sj[k].Pt(), c.sj[k].Eta(), static_cast<int>(c.sj[k].HadronFlavour()), static_cast<bool>(c.tagged[k])});
+    BTagWeights(bj, allVar, fv[kWBTag]);
+    w *= fv[kWBTag][kBTagNom];
+    if (!allVar)
+        for (int f = 0; f < kNWFactors; ++f)
+            for (int k = 1; k < kNBTagLanes; ++k) fv[f][k] = fv[f][0];
+    return w;
+}
+
+void TriLepton::SetTreeBase(const Cand &c) {
+    tv_.mass1 = c.mass1;
+    tv_.mass2 = c.mass2;
+    tv_.pT1 = c.pT1;
+    tv_.pT2 = c.pT2;
+    tv_.nJets = c.nJ;
+    tv_.nBJets = c.nB;
+    tv_.run = static_cast<int>(RunNumber.get());
+    tv_.lumi = static_cast<int>(luminosityBlock.get());
+    tv_.event = static_cast<std::uint64_t>(event.get());
+    if (isSignal_) tv_.matchedPair = MatchedPair(c);
+}
+
+// ---------------------------------------------------------------------------
+// Histograms and the Central / Nonprompt SR RNTuples of the Central lane.
+void TriLepton::ProcessCentral(const Event &ev, float w0, const Cand &c) {
+    const int ch = c.ch;
+    const auto &x = c.x;
+    const auto &inReg = c.inReg;
+    if (c.allTight) {
+        std::array<std::array<float, kNBTagLanes>, kNWFactors> fv{};
+        const bool allVar = srTree_ && runSyst_ && inReg[kSR];
+        const float w = IsDATA ? w0 : MCWeight(ev, w0, c, allVar, fv);
         for (int r = 0; r < kNReg; ++r) {
             if (!inReg[r]) continue;
             cutflow_[ch].Fill(5 + r, w);
             Fill(h_[ch][r][kCentral], x, w);
-            if (isDY2J_ && !dygPhase) Fill(h_[ch][r][kDYGVeto], x, w);
+            if (isDY2J_ && !dygPhase_) Fill(h_[ch][r][kDYGVeto], x, w);
             if (!IsDATA) {
-                truth_[ch][r].category.Fill(static_cast<double>(category), static_cast<double>(w));
-                for (int t : types) truth_[ch][r].lepType.Fill(static_cast<double>(t), static_cast<double>(w));
-                for (const auto &tf : elTypeFlav) truth_[ch][r].elTypeVsFlav.Fill(static_cast<double>(tf.first), static_cast<double>(tf.second), static_cast<double>(w));
+                truth_[ch][r].category.Fill(static_cast<double>(c.category), static_cast<double>(w));
+                for (int t : c.types) truth_[ch][r].lepType.Fill(static_cast<double>(t), static_cast<double>(w));
+                for (const auto &tf : c.elTypeFlav) truth_[ch][r].elTypeVsFlav.Fill(static_cast<double>(tf.first), static_cast<double>(tf.second), static_cast<double>(w));
             }
+        }
+        if (srTree_ && inReg[kSR]) {
+            if (IsDATA) throw SKNano::LogicError("[TriLepton] tight data event in the SR (blinded)");
+            SetTreeBase(c);
+            tv_.weight = w;
+            const auto &wf = wFields_[ch];
+            for (std::size_t k = 0; k < wf.size(); ++k) {
+                // full weight with one factor varied
+                float wv = w0;
+                for (int f = 0; f < kNWFactors; ++f) wv *= fv[f][f == wf[k].factor ? wf[k].index : 0];
+                tv_.wVar[k] = wv;
+            }
+            if (isSignal_) {
+                tv_.wScale.assign(LHEScaleWeight.size(), 0.f);
+                for (std::size_t i = 0; i < tv_.wScale.size(); ++i) tv_.wScale[i] = LHEScaleWeight[i];
+                tv_.wPdf.assign(LHEPdfWeight.size(), 0.f);
+                for (std::size_t i = 0; i < tv_.wPdf.size(); ++i) tv_.wPdf[i] = LHEPdfWeight[i];
+                tv_.wPs.assign(PSWeight.size(), 0.f);
+                for (std::size_t i = 0; i < tv_.wPs.size(); ++i) tv_.wPs[i] = PSWeight[i];
+            }
+            treeLanes_[ch][0].handle.Fill();
         }
         return;
     }
 
-    // data, loose-not-tight: fake weight per rate set
+    // data, loose-not-tight: fake weight per rate set (Central, Total_Up, Total_Down) and lane
     struct LNT { bool muon; float absEta; float ptcorr; };
     std::vector<LNT> lnt;
-    for (std::size_t a = 0; a < mu.size(); ++a)
-        if (!(muBits_[mu[a]] & kTight)) lnt.push_back({true, std::fabs(muons_[mu[a]].Eta()), static_cast<float>(pm[a].Pt())});
-    for (std::size_t a = 0; a < el.size(); ++a)
-        if (!(elBits_[el[a]] & kTight)) lnt.push_back({false, std::fabs(electrons_[el[a]].ScEta()), static_cast<float>(pe[a].Pt())});
-    for (int l : {kNonprompt, kNonpromptUp, kNonpromptDown}) {
+    for (std::size_t a = 0; a < c.mu.size(); ++a)
+        if (!(muBits_[c.mu[a]] & kTight)) lnt.push_back({true, std::fabs(muons_[c.mu[a]].Eta()), static_cast<float>(c.pm[a].Pt())});
+    for (std::size_t a = 0; a < c.el.size(); ++a)
+        if (!(elBits_[c.el[a]] & kTight)) lnt.push_back({false, std::fabs(electrons_[c.el[a]].ScEta()), static_cast<float>(c.pe[a].Pt())});
+    std::vector<std::array<float, 3>> fr(lnt.size());
+    for (std::size_t p = 0; p < lnt.size(); ++p)
+        for (int k = 0; k < 3; ++k) fr[p][k] = Rate(lnt[p].muon, lnt[p].absEta, lnt[p].ptcorr, kRateKey[k]);
+    std::array<float, kNNonpromptLanes> fws;
+    for (int j = 0; j < kNNonpromptLanes; ++j) {
+        const int l = kNonprompt + j;
         float fw = -1.f;
-        for (const auto &p : lnt) {
-            const float fr = Rate(p.muon, p.absEta, p.ptcorr, kLaneKey[l]);
-            fw *= -fr / (1.f - fr);
+        for (std::size_t p = 0; p < lnt.size(); ++p) {
+            const float f = fr[p][lnt[p].muon ? kLaneRateMu[j] : kLaneRateEl[j]];
+            fw *= -f / (1.f - f);
         }
+        fws[j] = fw;
         for (int r = 0; r < kNReg; ++r) {
             if (!inReg[r]) continue;
             if (l == kNonprompt) cutflowLNT_[ch].Fill(5 + r, fw);
             Fill(h_[ch][r][l], x, fw);
         }
+    }
+    if (srTree_ && inReg[kSR]) {
+        SetTreeBase(c);
+        tv_.weight = fws[0];
+        for (int j = 1; j < kNNonpromptLanes; ++j) tv_.wVar[j - 1] = fws[j];
+        treeLanes_[ch][0].handle.Fill();
+    }
+}
+
+void TriLepton::executeEvent() {
+    Event ev = GetEvent();
+    if (lumi_ < 0.f) lumi_ = IsDATA ? 1.f : ev.GetTriggerLumi("Full");
+    const float w0 = IsDATA ? 1.f : MCweight() * lumi_;
+
+    // photon-pT stitching of TTG / DYG (before anything else, also for the diagnostics)
+    if (hasLHEPhoton_) {
+        const float ptg = LeadingLHEPhotonPt();
+        const bool keep = stitchMax_ < 0.f || ptg < stitchMax_;
+        hStitch_.Fill(keep ? 1. : 0., w0);
+        if (!keep) return;
+    }
+    dygPhase_ = false;
+    if (!IsDATA && (isDY2J_ || hGenPhoPt_)) {
+        gens_ = GetAllGenViews();
+        dygPhase_ = GenPhotonInDYGPhaseSpace();
+    }
+
+    jets_ = GetAllJetViews();
+    if (!PassEventFilters(jets_, ev)) return;
+    if (!PassJetVetoMap(jets_, "jetvetomap")) return;
+
+    muons_ = GetAllMuonViews();
+    electrons_ = GetAllElectronViews();
+    EvaluateMuonIDs(muons_, muBits_);
+    EvaluateElectronIDs(electrons_, Rho_fixedGridRhoFastjetAll, elBits_);
+
+    Cand &c = cand_;
+    if (SelectLane(EvtVar::Central, ev, w0, c)) {
+        if (srTree_ && isSignal_ && c.inReg[kSR]) FindGenAMuons();
+        ProcessCentral(ev, w0, c);
+    }
+
+    // event-loop variations: SR RNTuples only (MC, SRTree + RunSyst)
+    if (!srTree_ || !runSyst_ || IsDATA) return;
+    // treeLanes_[ch][li] is the lane of activeEvtVars_[li] in both channels (BookTrees)
+    bool genReady = false;
+    for (std::size_t li = 1; li < activeEvtVars_.size(); ++li) {
+        const EvtVar v = activeEvtVars_[li];
+        if (!SelectLane(v, ev, w0, c) || !c.inReg[kSR]) continue;
+        std::array<std::array<float, kNBTagLanes>, kNWFactors> fv{};
+        const float w = MCWeight(ev, w0, c, false, fv);
+        if (isSignal_ && !genReady) {
+            FindGenAMuons();
+            genReady = true;
+        }
+        SetTreeBase(c);
+        tv_.weight = w;
+        treeLanes_[c.ch][li].handle.Fill();
     }
 }

@@ -5,7 +5,7 @@
 // 2026-11-27): signal region and the Z+fake, Z gamma and WZ control regions of B2G-25-013
 // (old SKNano PyAnalyzers/PromptAnalyzer.py _selectSREvent / _selectCREvent and MatrixAnalyzer),
 // on the HcToWABase objects with the ClosFakeRate selection code. Central lane only (systematic
-// lanes later).
+// lanes only in the SR RNTuples, see SRTree).
 //
 // Channels (user flags, both allowed in one job): Run1E2Mu (e mu mu), Run3Mu (mu mu mu). Data:
 // MuonEG feeds e mu mu only, Muon0/1 mu mu mu only.
@@ -47,12 +47,42 @@
 //   lepton (vetoed), 3 hadronic/unmatched, 4 a type-0 lepton) before the conversion filter
 //   (<channel>/event_category_prefilter, after the pair cuts) and per region with the lepton types
 //   (truth/); LHE and generator photon spectra (diag/).
+//
+// Per-flavour nonprompt lanes (PLAN_Signal S5 / PLAN_BkgEst F1): Nonprompt_Mu_{Up,Down} = muon rates at
+//   Total_{Up,Down}, electron rates Central; Nonprompt_El_{Up,Down} the opposite (data, all regions).
+//
+// Options (user flags, MC unless noted):
+//   SRTree (data and MC; PLAN_Signal S3): RNTuples of the SR events, one per channel and lane,
+//     SR_<CH>_<lane> (CH = 1E2MU, 3MU). MC: lane Central (+ the event-loop lanes of
+//     data/TriLeptonSystematics.yaml with RunSyst: JetEn, JetRes, ElectronEn, ElectronRes, MuonEn,
+//     MuonRes, UnclusteredEn, _Up/_Down). Data: SR_<CH>_Nonprompt only (loose-not-tight events with the
+//     fake weight); tight data events in the SR are never written (blinding).
+//     Fields: mass1, mass2 (3MU: lower- / higher-mass OS pair; 1E2MU: the muon pair, mass2 = -1), pT1,
+//     pT2 (pT of those pairs; 1E2MU pT2 = -1), weight (= the Central histogram weight, no ConvSF),
+//     nJets, nBJets, run, lumi (int), event (std::uint64_t).
+//     MC Central with RunSyst: weight_<Syst>_{Up,Down} for PileupReweight, MuonIDSF, ElectronIDSF,
+//     ElectronRecoSF, the channel trigger SF (EMuTrigSF / DblMuTrigSF), BtagSF_{HF,LF}{corr,uncorr}
+//     (full weight with that one factor varied; electron fields = weight in 3MU).
+//     Data Nonprompt: weight_Nonprompt_{Up,Down}, weight_NonpromptMu_{Up,Down}, weight_NonpromptEl_{Up,Down}.
+//     Signal (TTToHcToWAToMuMu): matchedPair (int, every lane; 3MU: 1 lower-mass pair = generator
+//     A -> mu mu pair, 2 higher-mass pair, 0 neither; 1E2MU: 1 matched, 0 not; dR < 0.1 to the A
+//     daughters); Central only: w_scale, w_pdf, w_ps (std::vector<float>: LHEScaleWeight,
+//     LHEPdfWeight, PSWeight as stored).
+//   RunSyst: the event-loop lanes and the weight fields of SRTree (no extra histogram lanes).
+//   BTagEffHists: b-tag efficiency num/den histograms (HcToWABase::FillBTagEffHists, top level) for the
+//     jets of the tight MC events after the lepton selection and the conversion filter, weight
+//     gen x norm x PU (PLAN_Signal S1 (b), cross-check of DiLepton MeasBTagEff).
+// With the flags off the histogram output is unchanged.
 
 #include <HcToWA/GenLeptonType.h>
 #include <HcToWA/HcToWABase.h>
+#include "SystematicHelper.h"
+
+#include <TLorentzVector.h>
 
 #include <array>
 #include <cstdint>
+#include <memory>
 #include <string>
 #include <vector>
 
@@ -66,7 +96,21 @@ public:
 
     enum Ch : int { k1E2Mu = 0, k3Mu, kNCh };
     enum Region : int { kSR = 0, kZFake, kZG, kWZ, kNReg };
-    enum Lane : int { kCentral = 0, kDYGVeto, kNonprompt, kNonpromptUp, kNonpromptDown, kNLane };
+    enum Lane : int {
+        kCentral = 0, kDYGVeto, kNonprompt, kNonpromptUp, kNonpromptDown,
+        kNonpromptMuUp, kNonpromptMuDown, kNonpromptElUp, kNonpromptElDown, kNLane
+    };
+    // Event-loop variations (SR RNTuples only; names as DiLepton).
+    enum class EvtVar : int {
+        Central = 0,
+        JetResUp, JetResDown, JetEnUp, JetEnDown,
+        ElectronResUp, ElectronResDown, ElectronEnUp, ElectronEnDown,
+        MuonEnUp, MuonEnDown, MuonResUp, MuonResDown,
+        UnclusteredEnUp, UnclusteredEnDown,
+        N
+    };
+    // MC weight factors of the SR RNTuple weight fields.
+    enum WFactor : int { kWPU = 0, kWMuID, kWElID, kWElReco, kWTrig, kWBTag, kNWFactors };
     enum Var : int {
         kM3l = 0, kPairMass, kPairLowM, kPairHighM, kMu1Pt, kMu2Pt, kMu3Pt, kMu1Eta, kMu2Eta,
         kMu3Eta, kElPt, kElScEta, kNJets, kNBJets, kMET, kZMass, kNonZPt, kNonZEta, kJet1Pt, kJet1Eta, kNVar
@@ -84,6 +128,53 @@ private:
         bool has[kNVar];
     };
 
+    // Selected objects and derived quantities of one lane.
+    struct Cand {
+        int ch = -1;
+        bool allTight = true;
+        std::vector<std::size_t> mu, elVeto, el; // raw indices; mu, el sorted by the lane pT
+        std::vector<TLorentzVector> pm, pe;      // pT_corr four-vectors (lane pT)
+        Vals x;
+        bool onZ = false, allOffZ = false;
+        float mass1 = -1.f, mass2 = -1.f, pT1 = -1.f, pT2 = -1.f; // SR RNTuple pairs
+        std::array<std::array<int, 2>, 2> pairMu{{{{-1, -1}}, {{-1, -1}}}}; // raw muon indices of pair 1, 2
+        int category = 0;
+        std::vector<int> types;
+        std::vector<std::pair<int, int>> elTypeFlav;
+        SelectedJetViewCollection sj;
+        std::vector<bool> tagged;
+        int nJ = 0, nB = 0;
+        std::array<bool, kNReg> inReg{};
+    };
+    // SR RNTuple row (fields bound to these members).
+    static constexpr int kMaxWFields = 32;
+    struct TreeVals {
+        float mass1 = 0.f, mass2 = 0.f, pT1 = 0.f, pT2 = 0.f, weight = 0.f;
+        int nJets = 0, nBJets = 0, run = 0, lumi = 0, matchedPair = 0;
+        std::uint64_t event = 0;
+        std::array<float, kMaxWFields> wVar{};
+        std::vector<float> wScale, wPdf, wPs;
+    };
+    struct WField {
+        std::string name; // weight_<Syst>_{Up,Down}
+        int factor = -1;  // WFactor
+        int index = 0;    // 1 up, 2 down; b tag: BTagLane
+    };
+    struct TreeLane {
+        EvtVar var = EvtVar::Central;
+        std::string name;
+        AnalyzerCore::RNTupleHandle handle;
+    };
+
+    bool SelectLane(EvtVar v, const Event &ev, float w0, Cand &c);
+    void ProcessCentral(const Event &ev, float w0, const Cand &c);
+    float MCWeight(const Event &ev, float w0, const Cand &c, bool allVar,
+                   std::array<std::array<float, kNBTagLanes>, kNWFactors> &fv) const;
+    float LaneMET(EvtVar v, const Event &ev) const;
+    void BookTrees();
+    void SetTreeBase(const Cand &c);
+    void FindGenAMuons();
+    int MatchedPair(const Cand &c) const;
     void Book(VarHists &vh, const std::string &dir);
     static void Fill(VarHists &vh, const Vals &x, float w);
     float Rate(bool muon, float absEta, float ptcorr, const std::string &key) const;
@@ -91,6 +182,16 @@ private:
     bool GenPhotonInDYGPhaseSpace();
 
     bool run1E2Mu_ = false, run3Mu_ = false; //!
+    bool srTree_ = false, runSyst_ = false, btagEffHists_ = false, isSignal_ = false; //!
+    bool dygPhase_ = false; //! current event in the DYG generator phase space
+    std::unique_ptr<SystematicHelper> systHelper_; //!
+    std::vector<EvtVar> activeEvtVars_;            //! Central first
+    std::array<std::vector<TreeLane>, kNCh> treeLanes_; //! [0] = Central (MC) / Nonprompt (data)
+    std::array<std::vector<WField>, kNCh> wFields_;     //! MC Central weight fields
+    TreeVals tv_;                                       //!
+    Cand cand_;                                         //!
+    std::vector<int> genAMu_;                           //! generator muons from A (signal)
+    std::vector<float> lanePtMu_, lanePtEl_;            //! lane pT per raw lepton index
     bool isConvSample_ = false, isDY2J_ = false, hasLHEPhoton_ = false; //!
     float stitchMax_ = -1.f; //! upper LHE photon pT (< 0: none)
     float lumi_ = -1.f;      //!
