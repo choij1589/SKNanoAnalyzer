@@ -13,6 +13,7 @@ sknano_add_analysis_module(
         include/HcToWA/ClosFakeRate.h
         include/HcToWA/GenLeptonType.h
         include/HcToWA/TriLepton.h
+        include/HcToWA/GetSignalSumW.h
     SOURCES
         src/HcToWABase.cc
         src/DiLepton.cc
@@ -25,6 +26,7 @@ sknano_add_analysis_module(
         src/ClosFakeRate.cc
         src/GenLeptonType.cc
         src/TriLepton.cc
+        src/GetSignalSumW.cc
     LINKDEF include/HcToWA/LinkDef.hpp
     INCLUDE_DIR ${CMAKE_CURRENT_SOURCE_DIR}/include
-    ANALYZERS DiLepton Skim_TriLep MuonTnPProducer ElectronTnPProducer MeasTrigEff MeasFakeRate Skim_FakeRate ClosFakeRate TriLepton)
+    ANALYZERS DiLepton Skim_TriLep MuonTnPProducer ElectronTnPProducer MeasTrigEff MeasFakeRate Skim_FakeRate ClosFakeRate TriLepton GetSignalSumW)

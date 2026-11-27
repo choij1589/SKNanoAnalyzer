@@ -12,4 +12,5 @@
 #pragma link C++ class Skim_FakeRate+;
 #pragma link C++ class ClosFakeRate+;
 #pragma link C++ class TriLepton+;
+#pragma link C++ class GetSignalSumW+;
 #endif
