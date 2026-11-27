@@ -743,16 +743,49 @@ void AnalyzerCore::WriteHist() {
     auto columns = input.GetColumnNames();
     columns.erase(std::remove_if(columns.begin(), columns.end(),
                                  [](const std::string &name) {
-                                   return !name.empty() && name.front() == '#';
+                                   // Local patch (KNU, 2026-11-25): for RNTuple inputs
+                                   // RDataFrame lists both the collection subfields
+                                   // (_collectionN.X) and their projections (Muon_pt,
+                                   // nMuon); writing both stores every object twice.
+                                   // Keep the projections only.
+                                   return !name.empty() &&
+                                          (name.front() == '#' ||
+                                           name.rfind("_collection", 0) == 0);
                                  }),
                   columns.end());
+    // Local patch (KNU, 2026-11-26): write only the columns present in every
+    // input file of the job. GetColumnNames() follows the first file, but the
+    // L1 menu (and a few special HLT paths) change within a 2024 era, so later
+    // files can lack some of its fields and the Snapshot aborts in
+    // RFieldBase::ConnectPageSource (fOnDiskId invalid).
+    if (inputFiles.size() > 1) {
+      std::string dropped;
+      for (const auto &file : inputFiles) {
+        ROOT::RDataFrame single(inputDatasetName, file);
+        auto names = single.GetColumnNames();
+        std::sort(names.begin(), names.end());
+        columns.erase(std::remove_if(columns.begin(), columns.end(),
+                                     [&](const std::string &name) {
+                                       if (std::binary_search(names.begin(), names.end(), name))
+                                         return false;
+                                       dropped += " " + name;
+                                       return true;
+                                     }),
+                      columns.end());
+      }
+      if (!dropped.empty())
+        cout << "[AnalyzerCore::WriteHist] skim: columns not in all input files, not written:"
+             << dropped << endl;
+    }
 
     ROOT::RDF::RSnapshotOptions options;
     options.fMode = "UPDATE";
     options.fOutputFormat = ROOT::RDF::ESnapshotOutputFormat::kRNTuple;
+    // Local patch (KNU, 2026-11-25): ZSTD level 5 instead of LZ4 level 1 for
+    // skims (0.71 of the LZ4-1 size on a 2024 trilepton skim).
     options.fCompressionAlgorithm =
-        ROOT::RCompressionSetting::EAlgorithm::kLZ4;
-    options.fCompressionLevel = 1;
+        ROOT::RCompressionSetting::EAlgorithm::kZSTD;
+    options.fCompressionLevel = 5;
     options.fApproxZippedClusterSize = 64U * 1024U * 1024U;
     options.fMaxUnzippedClusterSize = 256U * 1024U * 1024U;
     options.fEnablePageChecksums = true;

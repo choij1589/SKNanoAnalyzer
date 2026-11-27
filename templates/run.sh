@@ -34,6 +34,10 @@ export CORRECTION_INCLUDE_DIR=`correction config --incdir`
 export CORRECTION_LIB_DIR=`correction config --libdir`
 export JSONPOG_REPO_PATH=[JSONPOG_REPO_PATH]
 export ROCCOR_PATH=[ROCCOR_PATH]
+# CA certificates for grid-protocol inputs (SKNANO_INPUT_URL_MAP)
+if [ -z "${X509_CERT_DIR:-}" ] && [ -d /cvmfs/grid.cern.ch/etc/grid-security/certificates ]; then
+    export X509_CERT_DIR=/cvmfs/grid.cern.ch/etc/grid-security/certificates
+fi
 export ONNXRUNTIME_INCLUDE_DIR=${CONDA_PREFIX}/include/onnxruntime/core/session
 export ONNXRUNTIME_LIB_DIR=${CONDA_PREFIX}/lib
 
@@ -69,7 +73,36 @@ fi
 export LD_LIBRARY_PATH=$run_lib:${CONDA_PREFIX}/lib:[LHAPDF_LIB_DIR]:$CORRECTION_LIB_DIR
 export ROOT_INCLUDE_PATH=$run_include[ROOT_INCLUDE_PATH_EXTRA]
 
+# Local patch (KNU, 2026-11-25): stage-out. A job whose output path is under
+# SKNANO_STAGEOUT_PREFIX (/pnfs) writes it on the node's local disk and copies it
+# there with scripts/sknano_stageout.sh at the end (dCache over NFS is write-once,
+# and the skim writer reopens its output).
+final_out=$(grep -o 'SetOutfilePath("[^"]*")' "$run_dir/job_$1.cc" | head -1 | sed 's/^SetOutfilePath("//; s/")$//')
+stageout=""
+if [[ -n "$final_out" && "$final_out" == "${SKNANO_STAGEOUT_PREFIX:-/pnfs/knu.ac.kr/data/cms/}"* ]]; then
+    if [[ "$run_dir" != "$stage" ]]; then
+        echo "run.sh: the output is on /pnfs but the local stage failed" >&2
+        exit 1
+    fi
+    mkdir -p "$stage/out"
+    local_out="$stage/out/$(basename "$final_out")"
+    sed -i "s|SetOutfilePath(\"$final_out\")|SetOutfilePath(\"$local_out\")|" "$run_dir/job_$1.cc"
+    stageout=1
+fi
+
 cd "$run_dir"
 
 root -l -b -q job_$1.cc
-exit $?
+rc=$?
+if [[ $rc -eq 0 && -n "$stageout" ]]; then
+    "$SKNANO_HOME/scripts/sknano_stageout.sh" "$local_out" "$final_out" || exit 1
+    for side in .errors.summary.json .performance.json; do
+        if [[ -f "$local_out$side" ]]; then
+            # 2026-11-27 (user): a side file (job diagnostics) that fails to copy is a warning,
+            # not a job failure; the output itself must be copied.
+            "$SKNANO_HOME/scripts/sknano_stageout.sh" "$local_out$side" "$final_out$side" \
+                || echo "run.sh: WARNING: side file $side not staged out" >&2
+        fi
+    done
+fi
+exit $rc

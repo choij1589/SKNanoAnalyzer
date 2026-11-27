@@ -57,7 +57,7 @@ if [ -f "${CONFIG_FILE}" ]; then
     # Override the defaults above. A key that is present but empty --
     # config.default ships every key that way -- keeps the default.
     for _sknano_key in SKNANO_HOME SKNANO_RUNLOG SKNANO_OUTPUT SKNANO_INPUT_ROOT \
-                       SKNANO_FRIEND_ROOT MAMBA_EXE MAMBA_ROOT_PREFIX; do
+                       SKNANO_FRIEND_ROOT SKNANO_INPUT_URL_MAP MAMBA_EXE MAMBA_ROOT_PREFIX; do
         _sknano_value=$(_sknano_config_value "${_sknano_key}")
         if [[ -n "${_sknano_value}" ]]; then
             export "${_sknano_key}=${_sknano_value}"
@@ -157,6 +157,15 @@ if [[ -z "$SKNANO_ANALYSIS_MODULE_DIRS" ]]; then
 fi
 export SKNANO_RUN3_NANOAODPATH="/gv0/DATA/SKNano/NanoAODv15/"
 export SKNANO_RUN2_NANOAODPATH="/gv0/DATA/SKNano/NanoAODv15/"
+# Local patch (KNU): skims are written under SKNANO_RUN{2,3}_NANOAODPATH; allow the
+# user config to override the tamsa default (config key of the same name).
+if [[ -f "${CONFIG_FILE:-}" ]]; then
+    for _sknano_key in SKNANO_RUN3_NANOAODPATH SKNANO_RUN2_NANOAODPATH; do
+        _sknano_value=$(grep -E "^\[${_sknano_key}\]" "${CONFIG_FILE}" | head -1 | sed -E 's/^\[[^]]*\][[:space:]]*//')
+        [[ -n "${_sknano_value}" ]] && export "${_sknano_key}=${_sknano_value}"
+    done
+    unset _sknano_key _sknano_value
+fi
 
 export LD_LIBRARY_PATH=$LD_LIBRARY_PATH:$SKNANO_LIB
 export DYLD_LIBRARY_PATH=$DYLD_LIBRARY_PATH:$SKNANO_LIB

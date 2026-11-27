@@ -3,10 +3,10 @@ find_package(GTest CONFIG REQUIRED)
 add_executable(sknano_framework_tests
     SelectTauIndicesTest.cc
     OverlapRemovalTest.cc
-    FriendSourceTest.cc)
+    FriendSourceTest.cc
     WeightIndexTest.cc
     LeptonCorrectionFlowTest.cc
-    OutputPathCollisionTest.cc)
+    OutputPathCollisionTest.cc
     TauEnergyScaleTest.cc)
 
 target_link_libraries(sknano_framework_tests PRIVATE

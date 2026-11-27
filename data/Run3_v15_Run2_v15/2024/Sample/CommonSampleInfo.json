@@ -1,4 +1,120 @@
 {
+    "Muon0": {
+        "isMC": 0,
+        "periods": [
+            "C",
+            "D",
+            "E",
+            "F",
+            "G",
+            "H",
+            "I",
+            "I_v2"
+        ],
+        "NEvents": [
+            96370595.0,
+            119106246.0,
+            168361607.0,
+            439063913.0,
+            623813839.0,
+            90811165.0,
+            97263447.0,
+            93836712.0
+        ]
+    },
+    "Muon1": {
+        "isMC": 0,
+        "periods": [
+            "C",
+            "D",
+            "E",
+            "F",
+            "G",
+            "H",
+            "I",
+            "I_v2"
+        ],
+        "NEvents": [
+            96348530.0,
+            118737602.0,
+            171542379.0,
+            438921736.0,
+            623680107.0,
+            90809420.0,
+            97259994.0,
+            93786709.0
+        ]
+    },
+    "EGamma0": {
+        "isMC": 0,
+        "periods": [
+            "C",
+            "D",
+            "E",
+            "F",
+            "G",
+            "H",
+            "I",
+            "I_v2"
+        ],
+        "NEvents": [
+            155622661.0,
+            154415522.0,
+            247579045.0,
+            627625454.0,
+            876962292.0,
+            126841190.0,
+            132385921.0,
+            130918077.0
+        ]
+    },
+    "EGamma1": {
+        "isMC": 0,
+        "periods": [
+            "C",
+            "D",
+            "E",
+            "F",
+            "G",
+            "H",
+            "I",
+            "I_v2"
+        ],
+        "NEvents": [
+            156086667.0,
+            154140258.0,
+            247608587.0,
+            626693712.0,
+            876948551.0,
+            126937287.0,
+            132385461.0,
+            130917610.0
+        ]
+    },
+    "MuonEG": {
+        "isMC": 0,
+        "periods": [
+            "C",
+            "D",
+            "E",
+            "F",
+            "G",
+            "H",
+            "I",
+            "I_v2"
+        ],
+        "NEvents": [
+            18094951.0,
+            18550092.0,
+            26133579.0,
+            66916719.0,
+            95276043.0,
+            13835309.0,
+            14533726.0,
+            14167230.0
+        ],
+        "note": "NEvents = events in the KNU RNTuples (RNTuplizer QC)"
+    },
     "DYto2E_MLL10to50": {
         "isMC": 1,
         "PD": "DYto2E_Bin-MLL-10to50_TuneCP5_13p6TeV_powheg-pythia8",
@@ -378,20 +494,36 @@
     "TTLJ_powheg": {
         "isMC": 1,
         "PD": "TTtoLNu2Q_TuneCP5_13p6TeV_powheg-pythia8",
-        "xsec_formula": "923.6*2*3*0.1086*0.6741",
-        "nmc": 484475057.0,
-        "sumsign": 480548627.0,
-        "sumW": 161967471676.6117,
-        "xsec": 405.685352016
+        "xsec_formula": "923.6*2*(3*0.1086)*0.6741",
+        "nmc": 683795177.0,
+        "sumsign": 678256101.0,
+        "sumW": 228604182086.66858,
+        "xsec": 405.685352016,
+        "xsec_source": {
+            "class": "HO",
+            "order": "NNLO+NNLL",
+            "ref": "TTbarXsecRecommedation",
+            "xsdb_xsec": "36.52",
+            "an25154_xsec": "405.69",
+            "table": "xsec_2024.csv"
+        }
     },
     "TTLJ_powheg_CustomBPH": {
         "isMC": 1,
         "PD": "TTtoLNu2Q_TuneCP5_13p6TeV_powheg-pythia8",
-        "xsec_formula": "923.6*2*3*0.1086*0.6741",
-        "nmc": 484475057.0,
-        "sumsign": 480548627.0,
-        "sumW": 161967471676.6117,
-        "xsec": 405.685352016
+        "xsec_formula": "923.6*2*(3*0.1086)*0.6741",
+        "nmc": 683795177.0,
+        "sumsign": 678256101.0,
+        "sumW": 228604182086.66858,
+        "xsec": 405.685352016,
+        "xsec_source": {
+            "class": "HO",
+            "order": "NNLO+NNLL",
+            "ref": "TTbarXsecRecommedation",
+            "xsdb_xsec": "36.52",
+            "note": "same PD as TTLJ_powheg",
+            "table": "xsec_2024.csv"
+        }
     },
     "TTLJ_Vcb_powheg": {
         "isMC": 1,
@@ -405,19 +537,35 @@
     "TTLL_powheg": {
         "isMC": 1,
         "PD": "TTto2L2Nu_TuneCP5_13p6TeV_powheg-pythia8",
-        "xsec_formula": "923.6*3*0.1086*3*0.1086",
-        "nmc": 470123263.0,
-        "sumsign": 466316813.0,
-        "sumW": 37820110815.09285,
-        "xsec": 98.03611310400001
+        "xsec_formula": "923.6*(3*0.1086)**2",
+        "nmc": 668765792.0,
+        "sumsign": 663346910.0,
+        "sumW": 53800019526.74484,
+        "xsec": 98.036113104,
+        "xsec_source": {
+            "class": "HO",
+            "order": "NNLO+NNLL",
+            "ref": "TTbarXsecRecommedation",
+            "xsdb_xsec": "762.1",
+            "an25154_xsec": "98.03",
+            "table": "xsec_2024.csv"
+        }
     },
     "TTJJ_powheg": {
         "isMC": 1,
         "PD": "TTto4Q_TuneCP5_13p6TeV_powheg-pythia8",
-        "xsec": -1,
-        "nmc": 472535695.0,
-        "sumsign": 468706061.0,
-        "sumW": 164126807674.0305
+        "xsec": 419.6938241160001,
+        "nmc": 873034856.0,
+        "sumsign": 865964974.0,
+        "sumW": 303234966573.5276,
+        "xsec_formula": "923.6*0.6741**2",
+        "xsec_source": {
+            "class": "HO",
+            "order": "NNLO+NNLL",
+            "ref": "TTbarXsecRecommedation",
+            "xsdb_xsec": "762.1",
+            "table": "xsec_2024.csv"
+        }
     },
     "TTLL_powheg_CP5CR1": {
         "isMC": 1,
@@ -456,22 +604,38 @@
     "ST_sch_top_Lep": {
         "isMC": 1,
         "PD": "TBbartoLplusNuBbar-s-channel-4FS_TuneCP5_13p6TeV_amcatnlo-pythia8",
-        "xsec_formula": "7.244*0.1086*3",
         "nmc": 12999000.0,
         "sumsign": 8000858.0,
         "sumW": 29602028.16144657,
-        "note": "NLO parmetrization @ 13.6TeV",
-        "xsec": 2.3600952
+        "xsec": 3.7,
+        "xsec_source": {
+            "class": "HO",
+            "order": "NNLO QCD",
+            "ref": "SingleTopNNLORef,SingleTop_schannel_NNLO",
+            "xsdb_xsec": "2.278",
+            "an25154_xsec": "3.7",
+            "flag": "check",
+            "note": "LHC Top WG SingleTopNNLORef (NNLO QCD, Liu & Gao PRD 98 (2018) 071501): 7.244 pb x BR(W->lnu) = 2.360, which is the 2024 shared entry (mislabelled 'NLO parametrization'). AN-25-154's 3.7 (x1.57) has no formula and does not match its own reference. Proposed: 2.360. XSDB LO 2.278",
+            "table": "xsec_2024.csv"
+        }
     },
     "ST_sch_antitop_Lep": {
         "isMC": 1,
         "PD": "TbarBtoLminusNuB-s-channel-4FS_TuneCP5_13p6TeV_amcatnlo-pythia8",
-        "xsec_formula": "4.534*0.1086*3",
-        "nmc": 7980999.0,
-        "sumsign": 4916007.0,
-        "sumW": 11402994.301832676,
-        "note": "NLO parmetrization @ 13.6TeV",
-        "xsec": 1.4771772
+        "nmc": 7981999.0,
+        "sumsign": 4916589.0,
+        "sumW": 11404344.28828001,
+        "xsec": 2.322,
+        "xsec_source": {
+            "class": "HO",
+            "order": "NNLO QCD",
+            "ref": "SingleTopNNLORef,SingleTop_schannel_NNLO",
+            "xsdb_xsec": "1.43",
+            "an25154_xsec": "2.322",
+            "flag": "check",
+            "note": "LHC Top WG SingleTopNNLORef (NNLO QCD): 4.534 pb x BR(W->lnu) = 1.477, the 2024 shared entry. AN-25-154's 2.322 (x1.57) does not match its own reference. Proposed: 1.477. XSDB LO 1.43",
+            "table": "xsec_2024.csv"
+        }
     },
     "ST_sch_top_had": {
         "isMC": 1,
@@ -512,38 +676,70 @@
     "ST_tW_top_Semilep": {
         "isMC": 1,
         "PD": "TWminustoLNu2Q_TuneCP5_13p6TeV_powheg-pythia8",
-        "xsec_formula": "(87.9*0.5)*(2*3*0.1086*0.6741)",
-        "nmc": 28763293.0,
-        "sumsign": 28762285.0,
-        "sumW": 1035079856.7889595,
-        "xsec": 19.304754462000002
+        "nmc": 28762382.0,
+        "sumsign": 28761374.0,
+        "sumW": 1035047072.2675095,
+        "xsec": 19.36,
+        "xsec_source": {
+            "class": "HO",
+            "order": "NLO+NNLL",
+            "ref": "SingleTopNNLORef,SingleTop_tW_NNLL",
+            "xsdb_xsec": "35.99",
+            "an25154_xsec": "19.36",
+            "note": "2024 shared entry had 19.30 (87.9 pb x BR)",
+            "table": "xsec_2024.csv"
+        }
     },
     "ST_tW_antitop_Semilep": {
         "isMC": 1,
         "PD": "TbarWplustoLNu2Q_TuneCP5_13p6TeV_powheg-pythia8",
-        "xsec_formula": "(87.9*0.5)*(2*3*0.1086*0.6741)",
-        "nmc": 29395659.0,
-        "sumsign": 29394617.0,
-        "sumW": 1059820009.4848328,
-        "xsec": 19.304754462000002
+        "nmc": 29390933.0,
+        "sumsign": 29389891.0,
+        "sumW": 1059649614.0221252,
+        "xsec": 19.36,
+        "xsec_source": {
+            "class": "HO",
+            "order": "NLO+NNLL",
+            "ref": "SingleTopNNLORef,SingleTop_tW_NNLL",
+            "xsdb_xsec": "36.05",
+            "an25154_xsec": "19.36",
+            "note": "2024 shared entry had 19.30 (87.9 pb x BR)",
+            "table": "xsec_2024.csv"
+        }
     },
     "ST_tW_top_Lep": {
         "isMC": 1,
         "PD": "TWminusto2L2Nu_TuneCP5_13p6TeV_powheg-pythia8",
-        "xsec_formula": "(87.9*0.5)*(3*0.1086*3*0.1086)",
-        "nmc": 14998000.0,
-        "sumsign": 14997466.0,
-        "sumW": 56972824.24992752,
-        "xsec": 4.6651008780000005
+        "nmc": 14999000.0,
+        "sumsign": 14998466.0,
+        "sumW": 56976623.07995987,
+        "xsec": 4.76,
+        "xsec_source": {
+            "class": "HO",
+            "order": "NLO+NNLL",
+            "ref": "SingleTopNNLORef,SingleTop_tW_NNLL",
+            "xsdb_xsec": "35.99",
+            "an25154_xsec": "4.76",
+            "note": "2024 shared entry had 4.665 (87.9 pb x BR)",
+            "table": "xsec_2024.csv"
+        }
     },
     "ST_tW_antitop_Lep": {
         "isMC": 1,
         "PD": "TbarWplusto2L2Nu_TuneCP5_13p6TeV_powheg-pythia8",
-        "xsec_formula": "(87.9*0.5)*(3*0.1086*3*0.1086)",
         "nmc": 15000000.0,
         "sumsign": 14999482.0,
         "sumW": 57087277.41358328,
-        "xsec": 4.6651008780000005
+        "xsec": 4.76,
+        "xsec_source": {
+            "class": "HO",
+            "order": "NLO+NNLL",
+            "ref": "SingleTopNNLORef,SingleTop_tW_NNLL",
+            "xsdb_xsec": "36.05",
+            "an25154_xsec": "4.76",
+            "note": "2024 shared entry had 4.665 (87.9 pb x BR)",
+            "table": "xsec_2024.csv"
+        }
     },
     "ST_tW_top_Fullyhad": {
         "isMC": 1,
@@ -568,36 +764,68 @@
         "PD": "TBbarQto2Q-t-channel-4FS_TuneCP5_13p6TeV_powheg-madspin-pythia8",
         "xsec_formula": "145.0*0.6741",
         "xsec": 97.7445,
-        "nmc": 87576444.0,
-        "sumsign": 81985760.0,
-        "sumW": 6796075442.613525
+        "nmc": 87565878.0,
+        "sumsign": 81975860.0,
+        "sumW": 6795254798.310394,
+        "xsec_source": {
+            "class": "HO",
+            "order": "NNLO QCD",
+            "ref": "SingleTopNNLORef,SingleTop_tchannel_NNLO",
+            "xsdb_xsec": "77.26",
+            "table": "xsec_2024.csv"
+        }
     },
     "ST_tch_top_lep": {
         "isMC": 1,
         "PD": "TBbarQtoLNu-t-channel-4FS_TuneCP5_13p6TeV_powheg-madspin-pythia8",
-        "xsec_formula": "145.0*3*0.1086",
+        "xsec_formula": "145.0*(3*0.1086)",
         "xsec": 47.241,
-        "nmc": 44258039.0,
-        "sumsign": 41430055.0,
-        "sumW": 1715570842.2067833
+        "nmc": 44240309.0,
+        "sumsign": 41413497.0,
+        "sumW": 1714885194.5047646,
+        "xsec_source": {
+            "class": "HO",
+            "order": "NNLO QCD",
+            "ref": "SingleTopNNLORef,SingleTop_tchannel_NNLO",
+            "xsdb_xsec": "38.6",
+            "an25154_xsec": "145.0",
+            "note": "AN-25-154 used the inclusive-decay sample (145.0 pb); 2024 sample is leptonic",
+            "table": "xsec_2024.csv"
+        }
     },
     "ST_tch_antitop_had": {
         "isMC": 1,
         "PD": "TbarBQto2Q-t-channel-4FS_TuneCP5_13p6TeV_powheg-madspin-pythia8",
         "xsec_formula": "87.2*0.6741",
         "xsec": 58.78152000000001,
-        "nmc": 43273264.0,
-        "sumsign": 40696326.0,
-        "sumW": 2025958223.2741013
+        "nmc": 43279124.0,
+        "sumsign": 40701826.0,
+        "sumW": 2026232026.1286392,
+        "xsec_source": {
+            "class": "HO",
+            "order": "NNLO QCD",
+            "ref": "SingleTopNNLORef,SingleTop_tchannel_NNLO",
+            "xsdb_xsec": "46.73",
+            "table": "xsec_2024.csv"
+        }
     },
     "ST_tch_antitop_lep": {
         "isMC": 1,
         "PD": "TbarBQtoLNu-t-channel-4FS_TuneCP5_13p6TeV_powheg-madspin-pythia8",
-        "xsec_formula": "87.2*3*0.1086",
-        "xsec": 28.409760000000002,
-        "nmc": 22102160.0,
-        "sumsign": 20789716.0,
-        "sumW": 517007976.63300323
+        "xsec_formula": "87.2*(3*0.1086)",
+        "xsec": 28.40976,
+        "nmc": 22079453.0,
+        "sumsign": 20764359.0,
+        "sumW": 516377387.39053917,
+        "xsec_source": {
+            "class": "HO",
+            "order": "NNLO QCD",
+            "ref": "SingleTopNNLORef,SingleTop_tchannel_NNLO",
+            "xsdb_xsec": "23.34",
+            "an25154_xsec": "87.2",
+            "note": "AN-25-154 used the inclusive-decay sample (87.2 pb); 2024 sample is leptonic",
+            "table": "xsec_2024.csv"
+        }
     },
     "ttHtobb_M125": {
         "isMC": 1,
@@ -612,26 +840,57 @@
         "isMC": 1,
         "PD": "TTH-HtoNon2B_Par-M-125_TuneCP5_13p6TeV_powheg-pythia8",
         "xsec": 0.23803199999999997,
-        "xsec_formula": "0.57*(1-0.5824)",
         "nmc": 53980865.0,
-        "sumsign": 52796819.0,
-        "sumW": 30954615.30166799
+        "sumsign": 52796817.0,
+        "sumW": 30954614.129074037,
+        "xsec_source": {
+            "class": "HO",
+            "order": "NLO QCD + NLO EW",
+            "ref": "LHCHWG136TeV",
+            "xsdb_xsec": "0.5742",
+            "an25154_xsec": "0.24111",
+            "note": "arXiv:2402.09955 Table 5 (mH = 125 GeV). Decided (user, 2026-11-24): BR(H->bb) = 0.5824 (YR4) for all Higgs samples; AN-25-154's 0.24111 implied BR(bb) ~ 0.577",
+            "table": "xsec_2024.csv"
+        },
+        "xsec_formula": "0.5700*(1-0.5824)"
     },
     "ttZtoLL_MLL4to50": {
         "isMC": 1,
         "PD": "TTLL_Bin-MLL-4to50_TuneCP5_13p6TeV_amcatnlo-pythia8",
-        "xsec": 0.03949,
-        "nmc": 2965000.0,
-        "sumsign": 1645190.0,
-        "sumW": 116919.58464071155
+        "xsec": 0.04596635999999999,
+        "nmc": 2966000.0,
+        "sumsign": 1645708.0,
+        "sumW": 116956.39761966467,
+        "xsec_formula": "0.03949*1.164",
+        "xsec_source": {
+            "class": "HO*K",
+            "order": "aN3LO QCD + NLO EW",
+            "ref": "ttZaN3LO",
+            "kfactor": "1.164",
+            "generator_xsec": "0.03949",
+            "xsdb_xsec": "0.03949",
+            "an25154_xsec": "0.04597",
+            "table": "xsec_2024.csv"
+        }
     },
     "ttZtoLL_MLL50toInf": {
         "isMC": 1,
         "PD": "TTLL_Bin-MLL-50_TuneCP5_13p6TeV_amcatnlo-pythia8",
-        "xsec": 0.08646,
-        "nmc": 3952000.0,
-        "sumsign": 2054714.0,
-        "sumW": 340956.55011084676
+        "xsec": 0.10063943999999998,
+        "nmc": 3951000.0,
+        "sumsign": 2054272.0,
+        "sumW": 340883.20520973206,
+        "xsec_formula": "0.08646*1.164",
+        "xsec_source": {
+            "class": "HO*K",
+            "order": "aN3LO QCD + NLO EW",
+            "ref": "ttZaN3LO",
+            "kfactor": "1.164",
+            "generator_xsec": "0.08646",
+            "xsdb_xsec": "0.08646",
+            "an25154_xsec": "0.1006",
+            "table": "xsec_2024.csv"
+        }
     },
     "ttWtoLNu_EWK": {
         "isMC": 1,
@@ -674,12 +933,19 @@
     "WZto3LNu": {
         "isMC": 1,
         "PD": "WZto3LNu_TuneCP5_13p6TeV_powheg-pythia8",
-        "xsec_formula": "(0.3459+0.2366)*9",
         "nmc": 248149069.0,
         "sumsign": 247668979.0,
         "sumW": 1221944303.0921807,
-        "note": "need check the xsec",
-        "xsec": 5.2425
+        "xsec": 5.3217,
+        "xsec_source": {
+            "class": "HO",
+            "order": "NNLO QCD",
+            "ref": "MATRIX,CMS_MATRIX_XS_13p6TeV",
+            "xsdb_xsec": "4.924",
+            "an25154_xsec": "5.847",
+            "note": "MATRIX m_OSSF>4 GeV, l=e,mu,tau: 5.322 pb. AN-25-154 used 5.315 x K 1.10 = 5.847, where 5.315 is XSDB's value for the FxFx sample; XSDB for this POWHEG sample is 4.924. Decided (user, 2026-11-24): 5.32 pb; the Run 3 WZ normalization is corrected again by the Nj SF",
+            "table": "xsec_2024.csv"
+        }
     },
     "WZto2L2Q": {
         "isMC": 1,
@@ -704,12 +970,19 @@
     "ZZto4L": {
         "isMC": 1,
         "PD": "ZZto4L_TuneCP5_13p6TeV_powheg-pythia8",
-        "xsec_formula": "0.1633*9",
-        "nmc": 236757511.0,
-        "sumsign": 234299669.0,
-        "sumW": 329198066.77729774,
-        "note": "need check the xsec",
-        "xsec": 1.4697
+        "nmc": 236843699.0,
+        "sumsign": 234384907.0,
+        "sumW": 329317828.72547174,
+        "xsec": 1.674,
+        "xsec_source": {
+            "class": "HO",
+            "order": "nNNLO QCD (gg at NLO)",
+            "ref": "MATRIX,CMS_MATRIX_XS_13p6TeV",
+            "xsdb_xsec": "1.39",
+            "an25154_xsec": "1.774",
+            "note": "qqbar sample normalized to qqbar + gg (decided by the user, 2026-11-24, for the feasibility study: no gg->ZZ sample). nNNLO 1.674 pb; NNLO 1.606 pb includes gg at LO; qqbar only 1.501 pb. AN-25-154: 1.529 x K 1.16 = 1.774 plus a separate gg->ZZ sample (K 1.7)",
+            "table": "xsec_2024.csv"
+        }
     },
     "ZZto2Nu2Q": {
         "isMC": 1,
@@ -845,96 +1118,1873 @@
         "sumsign": 91953615.0,
         "sumW": 32116997677.263794
     },
-    "Muon0": {
-        "isMC": 0,
-        "periods": [
-            "C",
-            "D",
-            "E",
-            "F",
-            "G",
-            "H",
-            "I",
-            "I_v2"
-        ],
-        "NEvents": [
-            96370595.0,
-            119197972.0,
-            168396264.0,
-            439336834.0,
-            624012667.0,
-            90811165.0,
-            97263447.0,
-            93862043.0
-        ]
+    "DYGto2LG_1J_MLL4to50": {
+        "isMC": 1,
+        "PD": "DYGto2LG-1Jets_Bin-MLL-4to50_TuneCP5_13p6TeV_amcatnloFXFX-pythia8",
+        "xsec": 88.13,
+        "nmc": 249959335.0,
+        "sumsign": 184282807.0,
+        "sumW": 44555714075.89421,
+        "note": "nmc/sumW from RNTuplizer",
+        "xsec_source": {
+            "class": "GEN",
+            "order": "NLO",
+            "ref": "XSDB",
+            "generator_xsec": "88.13",
+            "xsdb_xsec": "88.13",
+            "note": "not used in AN-25-154",
+            "table": "xsec_2024.csv"
+        }
     },
-    "Muon1": {
-        "isMC": 0,
-        "periods": [
-            "C",
-            "D",
-            "E",
-            "F",
-            "G",
-            "H",
-            "I",
-            "I_v2"
-        ],
-        "NEvents": [
-            96398972.0,
-            118881276.0,
-            171605304.0,
-            439267855.0,
-            623946194.0,
-            90809420.0,
-            97259994.0,
-            93861845.0
-        ]
+    "DYGto2LG_1J_MLL50_PTG100toInf": {
+        "isMC": 1,
+        "PD": "DYGto2LG-1Jets_Bin-MLL-50-PTG-100_TuneCP5_13p6TeV_amcatnloFXFX-pythia8",
+        "xsec": 0.3942,
+        "nmc": 27306027.0,
+        "sumsign": 15423593.0,
+        "sumW": 539171083.0665932,
+        "note": "nmc/sumW from RNTuplizer",
+        "xsec_source": {
+            "class": "GEN",
+            "order": "NLO",
+            "ref": "XSDB",
+            "generator_xsec": "0.3942",
+            "xsdb_xsec": "0.3942",
+            "note": "not used in AN-25-154",
+            "table": "xsec_2024.csv"
+        }
     },
-    "EGamma0": {
-        "isMC": 0,
-        "periods": [
-            "C",
-            "D",
-            "E",
-            "F",
-            "G",
-            "H",
-            "I",
-            "I_v2"
-        ],
-        "NEvents": [
-            155594970.0,
-            154535834.0,
-            247741668.0,
-            627216279.0,
-            877480689.0,
-            126841190.0,
-            132385921.0,
-            130953182.0
-        ]
+    "DYGto2LG_1J_MLL50_PTG200toInf": {
+        "isMC": 1,
+        "PD": "DYGto2LG-1Jets_Bin-MLL-50-PTG-200_TuneCP5_13p6TeV_amcatnloFXFX-pythia8",
+        "xsec": 0.04738,
+        "nmc": 21318786.0,
+        "sumsign": 11386936.0,
+        "sumW": 7490557.477584362,
+        "note": "nmc/sumW from RNTuplizer",
+        "xsec_source": {
+            "class": "GEN",
+            "order": "NLO",
+            "ref": "XSDB",
+            "generator_xsec": "0.04738",
+            "xsdb_xsec": "0.04738",
+            "note": "not used in AN-25-154",
+            "table": "xsec_2024.csv"
+        }
     },
-    "EGamma1": {
-        "isMC": 0,
-        "periods": [
-            "C",
-            "D",
-            "E",
-            "F",
-            "G",
-            "H",
-            "I",
-            "I_v2"
-        ],
-        "NEvents": [
-            156106040.0,
-            154260195.0,
-            247814795.0,
-            627140730.0,
-            877402297.0,
-            126937287.0,
-            132385461.0,
-            130952897.0
-        ]
+    "DYGto2LG_1J_MLL50_PTG400toInf": {
+        "isMC": 1,
+        "PD": "DYGto2LG-1Jets_Bin-MLL-50-PTG-400_TuneCP5_13p6TeV_amcatnloFXFX-pythia8",
+        "xsec": 0.003741,
+        "nmc": 17781159.0,
+        "sumsign": 9430479.0,
+        "sumW": 263371.2411121465,
+        "note": "nmc/sumW from RNTuplizer",
+        "xsec_source": {
+            "class": "GEN",
+            "order": "NLO",
+            "ref": "XSDB",
+            "generator_xsec": "0.003741",
+            "xsdb_xsec": "0.003741",
+            "note": "not used in AN-25-154",
+            "table": "xsec_2024.csv"
+        }
+    },
+    "DYGto2LG_1J_MLL50_PTG600toInf": {
+        "isMC": 1,
+        "PD": "DYGto2LG-1Jets_Bin-MLL-50-PTG-600_TuneCP5_13p6TeV_amcatnloFXFX-pythia8",
+        "xsec": 0.0006443,
+        "nmc": 20642859.0,
+        "sumsign": 11150809.0,
+        "sumW": 42826.221799649065,
+        "note": "nmc/sumW from RNTuplizer",
+        "xsec_source": {
+            "class": "GEN",
+            "order": "NLO",
+            "ref": "XSDB",
+            "generator_xsec": "0.0006443",
+            "xsdb_xsec": "0.0006443",
+            "note": "not used in AN-25-154",
+            "table": "xsec_2024.csv"
+        }
+    },
+    "DYGto2LG_1J_MLL50toInf": {
+        "isMC": 1,
+        "PD": "DYGto2LG-1Jets_Bin-MLL-50_TuneCP5_13p6TeV_amcatnloFXFX-pythia8",
+        "xsec": 126.7,
+        "nmc": 512407708.0,
+        "sumsign": 343085452.0,
+        "sumW": 124823204873.73694,
+        "note": "nmc/sumW from RNTuplizer",
+        "xsec_source": {
+            "class": "GEN",
+            "order": "NLO",
+            "ref": "XSDB",
+            "generator_xsec": "126.7",
+            "xsdb_xsec": "126.7",
+            "note": "not used in AN-25-154",
+            "table": "xsec_2024.csv"
+        }
+    },
+    "DYto2E_2J_MLL10to50": {
+        "isMC": 1,
+        "PD": "DYto2E-2Jets_Bin-MLL-10to50_TuneCP5_13p6TeV_amcatnloFXFX-pythia8",
+        "xsec": 6660.833333333333,
+        "xsec_formula": "19982.5/3",
+        "nmc": 139246435.0,
+        "sumsign": 103888565.0,
+        "sumW": 4875341015637.8125,
+        "note": "nmc/sumW from RNTuplizer",
+        "xsec_source": {
+            "class": "HO",
+            "order": "NNLO QCD (scaled)",
+            "ref": "FEWZ",
+            "xsdb_xsec": "21140.0",
+            "flag": "check",
+            "note": "AN-25-154 all-flavour 19982.5 / 3. The 2024 per-flavour XSDB records (21140 FxFx, 17230 MLM; 'Automatically computed') equal the 2022 all-flavour DYto2L records (20950, 17380), while the MLL-50 per-flavour record was 'Manually fixed' to 6688/3: XSDB 10-50 lacks the /3. 21140/3 = 7047 (NLO); 6660.8/7047 = 0.945, as for MLL-50 (2115/2244 = 0.943)",
+            "table": "xsec_2024.csv"
+        }
+    },
+    "DYto2E_2J_MLL50toInf": {
+        "isMC": 1,
+        "PD": "DYto2E-2Jets_Bin-MLL-50_TuneCP5_13p6TeV_amcatnloFXFX-pythia8",
+        "xsec": 2115.33,
+        "xsec_formula": "6345.99/3",
+        "nmc": 486371225.0,
+        "sumsign": 324351147.0,
+        "sumW": 8686127517650.004,
+        "note": "nmc/sumW from RNTuplizer",
+        "xsec_source": {
+            "class": "HO",
+            "order": "NNLO QCD",
+            "ref": "FEWZ",
+            "xsdb_xsec": "2244.0",
+            "note": "AN-25-154 all-flavour 6345.99 / 3; MATRIX NNLO QCD per flavour 2113.4 agrees",
+            "table": "xsec_2024.csv"
+        }
+    },
+    "DYto2E_4J_MLL10to50": {
+        "isMC": 1,
+        "PD": "DYto2E-4Jets_Bin-MLL-10to50_TuneCP5_13p6TeV_madgraphMLM-pythia8",
+        "xsec": 6660.833333333333,
+        "xsec_formula": "19982.5/3",
+        "nmc": 403551955.0,
+        "sumsign": 403551955.0,
+        "sumW": 9161953927958.86,
+        "note": "nmc/sumW from RNTuplizer",
+        "xsec_source": {
+            "class": "HO",
+            "order": "NNLO QCD (scaled)",
+            "ref": "FEWZ",
+            "xsdb_xsec": "17230.0",
+            "flag": "check",
+            "note": "AN-25-154 all-flavour 19982.5 / 3. The 2024 per-flavour XSDB records (21140 FxFx, 17230 MLM; 'Automatically computed') equal the 2022 all-flavour DYto2L records (20950, 17380), while the MLL-50 per-flavour record was 'Manually fixed' to 6688/3: XSDB 10-50 lacks the /3. 21140/3 = 7047 (NLO); 6660.8/7047 = 0.945, as for MLL-50 (2115/2244 = 0.943)",
+            "table": "xsec_2024.csv"
+        }
+    },
+    "DYto2E_4J_MLL50toInf": {
+        "isMC": 1,
+        "PD": "DYto2E-4Jets_Bin-MLL-50_TuneCP5_13p6TeV_madgraphMLM-pythia8",
+        "xsec": 2115.33,
+        "xsec_formula": "6345.99/3",
+        "nmc": 808783917.0,
+        "sumsign": 808783917.0,
+        "sumW": 10669806365691.293,
+        "note": "nmc/sumW from RNTuplizer",
+        "xsec_source": {
+            "class": "HO",
+            "order": "NNLO QCD",
+            "ref": "FEWZ",
+            "xsdb_xsec": "5481.0",
+            "note": "AN-25-154 all-flavour 6345.99 / 3; MATRIX NNLO QCD per flavour 2113.4 agrees",
+            "table": "xsec_2024.csv"
+        }
+    },
+    "DYto2Mu_2J_MLL10to50": {
+        "isMC": 1,
+        "PD": "DYto2Mu-2Jets_Bin-MLL-10to50_TuneCP5_13p6TeV_amcatnloFXFX-pythia8",
+        "xsec": 6660.833333333333,
+        "xsec_formula": "19982.5/3",
+        "nmc": 144880610.0,
+        "sumsign": 108097448.0,
+        "sumW": 5072857844558.5,
+        "note": "nmc/sumW from RNTuplizer",
+        "xsec_source": {
+            "class": "HO",
+            "order": "NNLO QCD (scaled)",
+            "ref": "FEWZ",
+            "xsdb_xsec": "21190.0",
+            "flag": "check",
+            "note": "AN-25-154 all-flavour 19982.5 / 3. The 2024 per-flavour XSDB records (21140 FxFx, 17230 MLM; 'Automatically computed') equal the 2022 all-flavour DYto2L records (20950, 17380), while the MLL-50 per-flavour record was 'Manually fixed' to 6688/3: XSDB 10-50 lacks the /3. 21140/3 = 7047 (NLO); 6660.8/7047 = 0.945, as for MLL-50 (2115/2244 = 0.943)",
+            "table": "xsec_2024.csv"
+        }
+    },
+    "DYto2Mu_2J_MLL50toInf": {
+        "isMC": 1,
+        "PD": "DYto2Mu-2Jets_Bin-MLL-50_TuneCP5_13p6TeV_amcatnloFXFX-pythia8",
+        "xsec": 2115.33,
+        "xsec_formula": "6345.99/3",
+        "nmc": 488706160.0,
+        "sumsign": 325933004.0,
+        "sumW": 8728489666647.391,
+        "note": "nmc/sumW from RNTuplizer",
+        "xsec_source": {
+            "class": "HO",
+            "order": "NNLO QCD",
+            "ref": "FEWZ",
+            "xsdb_xsec": "2240.0",
+            "note": "AN-25-154 all-flavour 6345.99 / 3; MATRIX NNLO QCD per flavour 2113.4 agrees",
+            "table": "xsec_2024.csv"
+        }
+    },
+    "DYto2Mu_4J_MLL10to50": {
+        "isMC": 1,
+        "PD": "DYto2Mu-4Jets_Bin-MLL-10to50_TuneCP5_13p6TeV_madgraphMLM-pythia8",
+        "xsec": 6660.833333333333,
+        "xsec_formula": "19982.5/3",
+        "nmc": 465905028.0,
+        "sumsign": 465905028.0,
+        "sumW": 10577063848559.812,
+        "note": "nmc/sumW from RNTuplizer",
+        "xsec_source": {
+            "class": "HO",
+            "order": "NNLO QCD (scaled)",
+            "ref": "FEWZ",
+            "xsdb_xsec": "17410.0",
+            "flag": "check",
+            "note": "AN-25-154 all-flavour 19982.5 / 3. The 2024 per-flavour XSDB records (21140 FxFx, 17230 MLM; 'Automatically computed') equal the 2022 all-flavour DYto2L records (20950, 17380), while the MLL-50 per-flavour record was 'Manually fixed' to 6688/3: XSDB 10-50 lacks the /3. 21140/3 = 7047 (NLO); 6660.8/7047 = 0.945, as for MLL-50 (2115/2244 = 0.943)",
+            "table": "xsec_2024.csv"
+        }
+    },
+    "DYto2Mu_4J_MLL50toInf": {
+        "isMC": 1,
+        "PD": "DYto2Mu-4Jets_Bin-MLL-50_TuneCP5_13p6TeV_madgraphMLM-pythia8",
+        "xsec": 2115.33,
+        "xsec_formula": "6345.99/3",
+        "nmc": 769761055.0,
+        "sumsign": 769761055.0,
+        "sumW": 10155336463851.504,
+        "note": "nmc/sumW from RNTuplizer",
+        "xsec_source": {
+            "class": "HO",
+            "order": "NNLO QCD",
+            "ref": "FEWZ",
+            "xsdb_xsec": "5447.0",
+            "note": "AN-25-154 all-flavour 6345.99 / 3; MATRIX NNLO QCD per flavour 2113.4 agrees",
+            "table": "xsec_2024.csv"
+        }
+    },
+    "DYto2Tau_2J_MLL10to50": {
+        "isMC": 1,
+        "PD": "DYto2Tau-2Jets_Bin-MLL-10to50_TuneCP5_13p6TeV_amcatnloFXFX-pythia8",
+        "xsec": 6660.833333333333,
+        "xsec_formula": "19982.5/3",
+        "nmc": 133319951.0,
+        "sumsign": 100099759.0,
+        "sumW": 4697537796466.4375,
+        "note": "nmc/sumW from RNTuplizer",
+        "xsec_source": {
+            "class": "HO",
+            "order": "NNLO QCD (scaled)",
+            "ref": "FEWZ",
+            "xsdb_xsec": "21160.0",
+            "flag": "check",
+            "note": "AN-25-154 all-flavour 19982.5 / 3. The 2024 per-flavour XSDB records (21140 FxFx, 17230 MLM; 'Automatically computed') equal the 2022 all-flavour DYto2L records (20950, 17380), while the MLL-50 per-flavour record was 'Manually fixed' to 6688/3: XSDB 10-50 lacks the /3. 21140/3 = 7047 (NLO); 6660.8/7047 = 0.945, as for MLL-50 (2115/2244 = 0.943)",
+            "table": "xsec_2024.csv"
+        }
+    },
+    "DYto2Tau_2J_MLL50toInf": {
+        "isMC": 1,
+        "PD": "DYto2Tau-2Jets_Bin-MLL-50_TuneCP5_13p6TeV_amcatnloFXFX-pythia8",
+        "xsec": 2115.33,
+        "xsec_formula": "6345.99/3",
+        "nmc": 349058559.0,
+        "sumsign": 232864225.0,
+        "sumW": 6236106674377.637,
+        "note": "nmc/sumW from RNTuplizer",
+        "xsec_source": {
+            "class": "HO",
+            "order": "NNLO QCD",
+            "ref": "FEWZ",
+            "xsdb_xsec": "2219.0",
+            "note": "AN-25-154 all-flavour 6345.99 / 3; MATRIX NNLO QCD per flavour 2113.4 agrees",
+            "table": "xsec_2024.csv"
+        }
+    },
+    "DYto2Tau_4J_MLL10to50": {
+        "isMC": 1,
+        "PD": "DYto2Tau-4Jets_Bin-MLL-10to50_TuneCP5_13p6TeV_madgraphMLM-pythia8",
+        "xsec": 6660.833333333333,
+        "xsec_formula": "19982.5/3",
+        "nmc": 487541879.0,
+        "sumsign": 487541879.0,
+        "sumW": 11068123476100.951,
+        "note": "nmc/sumW from RNTuplizer",
+        "xsec_source": {
+            "class": "HO",
+            "order": "NNLO QCD (scaled)",
+            "ref": "FEWZ",
+            "xsdb_xsec": "17420.0",
+            "flag": "check",
+            "note": "AN-25-154 all-flavour 19982.5 / 3. The 2024 per-flavour XSDB records (21140 FxFx, 17230 MLM; 'Automatically computed') equal the 2022 all-flavour DYto2L records (20950, 17380), while the MLL-50 per-flavour record was 'Manually fixed' to 6688/3: XSDB 10-50 lacks the /3. 21140/3 = 7047 (NLO); 6660.8/7047 = 0.945, as for MLL-50 (2115/2244 = 0.943)",
+            "table": "xsec_2024.csv"
+        }
+    },
+    "DYto2Tau_4J_MLL50toInf": {
+        "isMC": 1,
+        "PD": "DYto2Tau-4Jets_Bin-MLL-50_TuneCP5_13p6TeV_madgraphMLM-pythia8",
+        "xsec": 2115.33,
+        "xsec_formula": "6345.99/3",
+        "nmc": 807252866.0,
+        "sumsign": 807252866.0,
+        "sumW": 10648800880706.748,
+        "note": "nmc/sumW from RNTuplizer",
+        "xsec_source": {
+            "class": "HO",
+            "order": "NNLO QCD",
+            "ref": "FEWZ",
+            "xsdb_xsec": "5448.0",
+            "note": "AN-25-154 all-flavour 6345.99 / 3; MATRIX NNLO QCD per flavour 2113.4 agrees",
+            "table": "xsec_2024.csv"
+        }
+    },
+    "ggHtoZZto4L_M125": {
+        "isMC": 1,
+        "PD": "GluGluH-Hto2Zto4L_Par-M-125_TuneCP5_13p6TeV_powheg-jhugen-pythia8",
+        "xsec": 0.01434,
+        "nmc": 1397000.0,
+        "sumsign": 1396910.0,
+        "sumW": 32358720.693187714,
+        "note": "nmc/sumW from RNTuplizer",
+        "xsec_source": {
+            "class": "HO",
+            "order": "N3LO QCD",
+            "ref": "LHCHWG136TeV",
+            "xsdb_xsec": "23.16",
+            "an25154_xsec": "0.01434",
+            "table": "xsec_2024.csv"
+        }
+    },
+    "QCD_PT1000toInf_EMEnriched": {
+        "isMC": 1,
+        "PD": "QCD_Bin-PT-1000_Fil-EMEnriched_TuneCP5_13p6TeV_pythia8",
+        "xsec": 1.02,
+        "nmc": 22920551.0,
+        "sumsign": 22920551.0,
+        "sumW": 22920551.0,
+        "note": "nmc/sumW from RNTuplizer",
+        "xsec_source": {
+            "class": "GEN",
+            "order": "LO",
+            "ref": "XSDB",
+            "generator_xsec": "1.02",
+            "xsdb_xsec": "1.02",
+            "table": "xsec_2024.csv"
+        }
+    },
+    "QCD_PT1000toInf_MuEnriched": {
+        "isMC": 1,
+        "PD": "QCD_Bin-PT-1000_Fil-MuEnriched_TuneCP5_13p6TeV_pythia8",
+        "xsec": 1.323,
+        "nmc": 87293168.0,
+        "sumsign": 87293168.0,
+        "sumW": 87293168.0,
+        "note": "nmc/sumW from RNTuplizer",
+        "xsec_source": {
+            "class": "GEN",
+            "order": "LO",
+            "ref": "XSDB",
+            "generator_xsec": "1.323",
+            "xsdb_xsec": "1.323",
+            "table": "xsec_2024.csv"
+        }
+    },
+    "QCD_PT1000toInf_bcToE": {
+        "isMC": 1,
+        "PD": "QCD_Bin-PT-1000_Fil-bcToE_TuneCP5_13p6TeV_pythia8",
+        "xsec": 0.6528,
+        "nmc": 19339987.0,
+        "sumsign": 19339987.0,
+        "sumW": 19339987.0,
+        "note": "nmc/sumW from RNTuplizer",
+        "xsec_source": {
+            "class": "GEN",
+            "order": "LO",
+            "ref": "XSDB",
+            "generator_xsec": "0.6528",
+            "xsdb_xsec": "0.6528",
+            "table": "xsec_2024.csv"
+        }
+    },
+    "QCD_PT120to170_EMEnriched": {
+        "isMC": 1,
+        "PD": "QCD_Bin-PT-120to170_Fil-EMEnriched_TuneCP5_13p6TeV_pythia8",
+        "xsec": 71630.0,
+        "nmc": 27584498.0,
+        "sumsign": 27584498.0,
+        "sumW": 27584823.32546282,
+        "note": "nmc/sumW from RNTuplizer",
+        "xsec_source": {
+            "class": "GEN",
+            "order": "LO",
+            "ref": "XSDB",
+            "generator_xsec": "71630.0",
+            "xsdb_xsec": "71630.0",
+            "table": "xsec_2024.csv"
+        }
+    },
+    "QCD_PT120to170_MuEnriched": {
+        "isMC": 1,
+        "PD": "QCD_Bin-PT-120to170_Fil-MuEnriched_TuneCP5_13p6TeV_pythia8",
+        "xsec": 23140.0,
+        "nmc": 99824346.0,
+        "sumsign": 99824346.0,
+        "sumW": 99826949.19626427,
+        "note": "nmc/sumW from RNTuplizer",
+        "xsec_source": {
+            "class": "GEN",
+            "order": "LO",
+            "ref": "XSDB",
+            "generator_xsec": "23140.0",
+            "xsdb_xsec": "23140.0",
+            "table": "xsec_2024.csv"
+        }
+    },
+    "QCD_PT120to170_bcToE": {
+        "isMC": 1,
+        "PD": "QCD_Bin-PT-120to170_Fil-bcToE_TuneCP5_13p6TeV_pythia8",
+        "xsec": 13830.0,
+        "nmc": 34004679.0,
+        "sumsign": 34004679.0,
+        "sumW": 34005890.56889176,
+        "note": "nmc/sumW from RNTuplizer",
+        "xsec_source": {
+            "class": "GEN",
+            "order": "LO",
+            "ref": "XSDB",
+            "generator_xsec": "13830.0",
+            "xsdb_xsec": "13830.0",
+            "table": "xsec_2024.csv"
+        }
+    },
+    "QCD_PT15to20_EMEnriched": {
+        "isMC": 1,
+        "PD": "QCD_Bin-PT-15to20_Fil-EMEnriched_TuneCP5_13p6TeV_pythia8",
+        "xsec": 1444000.0,
+        "nmc": 31078562.0,
+        "sumsign": 31078562.0,
+        "sumW": 31082831.358353972,
+        "note": "nmc/sumW from RNTuplizer",
+        "xsec_source": {
+            "class": "GEN",
+            "order": "LO",
+            "ref": "XSDB",
+            "generator_xsec": "1444000.0",
+            "xsdb_xsec": "1444000.0",
+            "table": "xsec_2024.csv"
+        }
+    },
+    "QCD_PT15to20_MuEnriched": {
+        "isMC": 1,
+        "PD": "QCD_Bin-PT-15to20_Fil-MuEnriched_TuneCP5_13p6TeV_pythia8",
+        "xsec": 3018000.0,
+        "nmc": 125036760.0,
+        "sumsign": 125036760.0,
+        "sumW": 125060942.5629983,
+        "note": "nmc/sumW from RNTuplizer",
+        "xsec_source": {
+            "class": "GEN",
+            "order": "LO",
+            "ref": "XSDB",
+            "generator_xsec": "3018000.0",
+            "xsdb_xsec": "3018000.0",
+            "table": "xsec_2024.csv"
+        }
+    },
+    "QCD_PT15to20_bcToE": {
+        "isMC": 1,
+        "PD": "QCD_Bin-PT-15to20_Fil-bcToE_TuneCP5_13p6TeV_pythia8",
+        "xsec": 2348000.0,
+        "nmc": 28059810.0,
+        "sumsign": 28059810.0,
+        "sumW": 28064735.94800365,
+        "note": "nmc/sumW from RNTuplizer",
+        "xsec_source": {
+            "class": "GEN",
+            "order": "LO",
+            "ref": "XSDB",
+            "generator_xsec": "2348000.0",
+            "xsdb_xsec": "2348000.0",
+            "note": "XSDB record from another campaign",
+            "table": "xsec_2024.csv"
+        }
+    },
+    "QCD_PT170to300_EMEnriched": {
+        "isMC": 1,
+        "PD": "QCD_Bin-PT-170to300_Fil-EMEnriched_TuneCP5_13p6TeV_pythia8",
+        "xsec": 18010.0,
+        "nmc": 29488005.0,
+        "sumsign": 29488005.0,
+        "sumW": 29488005.0,
+        "note": "nmc/sumW from RNTuplizer",
+        "xsec_source": {
+            "class": "GEN",
+            "order": "LO",
+            "ref": "XSDB",
+            "generator_xsec": "18010.0",
+            "xsdb_xsec": "18010.0",
+            "table": "xsec_2024.csv"
+        }
+    },
+    "QCD_PT170to300_MuEnriched": {
+        "isMC": 1,
+        "PD": "QCD_Bin-PT-170to300_Fil-MuEnriched_TuneCP5_13p6TeV_pythia8",
+        "xsec": 7754.0,
+        "nmc": 94338762.0,
+        "sumsign": 94338762.0,
+        "sumW": 94338762.0,
+        "note": "nmc/sumW from RNTuplizer",
+        "xsec_source": {
+            "class": "GEN",
+            "order": "LO",
+            "ref": "XSDB",
+            "generator_xsec": "7754.0",
+            "xsdb_xsec": "7754.0",
+            "table": "xsec_2024.csv"
+        }
+    },
+    "QCD_PT170to300_bcToE": {
+        "isMC": 1,
+        "PD": "QCD_Bin-PT-170to300_Fil-bcToE_TuneCP5_13p6TeV_pythia8",
+        "xsec": 4416.0,
+        "nmc": 31713720.0,
+        "sumsign": 31713720.0,
+        "sumW": 31713720.0,
+        "note": "nmc/sumW from RNTuplizer",
+        "xsec_source": {
+            "class": "GEN",
+            "order": "LO",
+            "ref": "XSDB",
+            "generator_xsec": "4416.0",
+            "xsdb_xsec": "4416.0",
+            "table": "xsec_2024.csv"
+        }
+    },
+    "QCD_PT20to30_EMEnriched": {
+        "isMC": 1,
+        "PD": "QCD_Bin-PT-20to30_Fil-EMEnriched_TuneCP5_13p6TeV_pythia8",
+        "xsec": 5309000.0,
+        "nmc": 27281445.0,
+        "sumsign": 27281445.0,
+        "sumW": 27281456.09826994,
+        "note": "nmc/sumW from RNTuplizer",
+        "xsec_source": {
+            "class": "GEN",
+            "order": "LO",
+            "ref": "XSDB",
+            "generator_xsec": "5309000.0",
+            "xsdb_xsec": "5309000.0",
+            "note": "XSDB record from another campaign",
+            "table": "xsec_2024.csv"
+        }
+    },
+    "QCD_PT20to30_MuEnriched": {
+        "isMC": 1,
+        "PD": "QCD_Bin-PT-20to30_Fil-MuEnriched_TuneCP5_13p6TeV_pythia8",
+        "xsec": 2701000.0,
+        "nmc": 93304586.0,
+        "sumsign": 93304586.0,
+        "sumW": 93305917.85426128,
+        "note": "nmc/sumW from RNTuplizer",
+        "xsec_source": {
+            "class": "GEN",
+            "order": "LO",
+            "ref": "XSDB",
+            "generator_xsec": "2701000.0",
+            "xsdb_xsec": "2701000.0",
+            "table": "xsec_2024.csv"
+        }
+    },
+    "QCD_PT20to30_bcToE": {
+        "isMC": 1,
+        "PD": "QCD_Bin-PT-20to30_Fil-bcToE_TuneCP5_13p6TeV_pythia8",
+        "xsec": 2037000.0,
+        "nmc": 28309392.0,
+        "sumsign": 28309392.0,
+        "sumW": 28310005.24635172,
+        "note": "nmc/sumW from RNTuplizer",
+        "xsec_source": {
+            "class": "GEN",
+            "order": "LO",
+            "ref": "XSDB",
+            "generator_xsec": "2037000.0",
+            "xsdb_xsec": "2037000.0",
+            "note": "XSDB record from another campaign",
+            "table": "xsec_2024.csv"
+        }
+    },
+    "QCD_PT300to470_EMEnriched": {
+        "isMC": 1,
+        "PD": "QCD_Bin-PT-300to470_Fil-EMEnriched_TuneCP5_13p6TeV_pythia8",
+        "xsec": 1116.0,
+        "nmc": 30176218.0,
+        "sumsign": 30176218.0,
+        "sumW": 30176219.50137329,
+        "note": "nmc/sumW from RNTuplizer",
+        "xsec_source": {
+            "class": "GEN",
+            "order": "LO",
+            "ref": "XSDB",
+            "generator_xsec": "1116.0",
+            "xsdb_xsec": "1116.0",
+            "table": "xsec_2024.csv"
+        }
+    },
+    "QCD_PT300to470_MuEnriched": {
+        "isMC": 1,
+        "PD": "QCD_Bin-PT-300to470_Fil-MuEnriched_TuneCP5_13p6TeV_pythia8",
+        "xsec": 699.6,
+        "nmc": 79540390.0,
+        "sumsign": 79540390.0,
+        "sumW": 79540398.00787473,
+        "note": "nmc/sumW from RNTuplizer",
+        "xsec_source": {
+            "class": "GEN",
+            "order": "LO",
+            "ref": "XSDB",
+            "generator_xsec": "699.6",
+            "xsdb_xsec": "699.6",
+            "table": "xsec_2024.csv"
+        }
+    },
+    "QCD_PT300to470_bcToE": {
+        "isMC": 1,
+        "PD": "QCD_Bin-PT-300to470_Fil-bcToE_TuneCP5_13p6TeV_pythia8",
+        "xsec": 377.1,
+        "nmc": 28833430.0,
+        "sumsign": 28833430.0,
+        "sumW": 28833432.863370657,
+        "note": "nmc/sumW from RNTuplizer",
+        "xsec_source": {
+            "class": "GEN",
+            "order": "LO",
+            "ref": "XSDB",
+            "generator_xsec": "377.1",
+            "xsdb_xsec": "377.1",
+            "table": "xsec_2024.csv"
+        }
+    },
+    "QCD_PT30to50_EMEnriched": {
+        "isMC": 1,
+        "PD": "QCD_Bin-PT-30to50_Fil-EMEnriched_TuneCP5_13p6TeV_pythia8",
+        "xsec": 6849000.0,
+        "nmc": 29033070.0,
+        "sumsign": 29033070.0,
+        "sumW": 29033070.0,
+        "note": "nmc/sumW from RNTuplizer",
+        "xsec_source": {
+            "class": "GEN",
+            "order": "LO",
+            "ref": "XSDB",
+            "generator_xsec": "6849000.0",
+            "xsdb_xsec": "6849000.0",
+            "note": "XSDB record from another campaign",
+            "table": "xsec_2024.csv"
+        }
+    },
+    "QCD_PT30to50_MuEnriched": {
+        "isMC": 1,
+        "PD": "QCD_Bin-PT-30to50_Fil-MuEnriched_TuneCP5_13p6TeV_pythia8",
+        "xsec": 1461000.0,
+        "nmc": 95264709.0,
+        "sumsign": 95264709.0,
+        "sumW": 95264709.0,
+        "note": "nmc/sumW from RNTuplizer",
+        "xsec_source": {
+            "class": "GEN",
+            "order": "LO",
+            "ref": "XSDB",
+            "generator_xsec": "1461000.0",
+            "xsdb_xsec": "1461000.0",
+            "table": "xsec_2024.csv"
+        }
+    },
+    "QCD_PT30to50_bcToE": {
+        "isMC": 1,
+        "PD": "QCD_Bin-PT-30to50_Fil-bcToE_TuneCP5_13p6TeV_pythia8",
+        "xsec": 1042000.0,
+        "nmc": 28905365.0,
+        "sumsign": 28905365.0,
+        "sumW": 28905365.0,
+        "note": "nmc/sumW from RNTuplizer",
+        "xsec_source": {
+            "class": "GEN",
+            "order": "LO",
+            "ref": "XSDB",
+            "generator_xsec": "1042000.0",
+            "xsdb_xsec": "1042000.0",
+            "table": "xsec_2024.csv"
+        }
+    },
+    "QCD_PT470to600_EMEnriched": {
+        "isMC": 1,
+        "PD": "QCD_Bin-PT-470to600_Fil-EMEnriched_TuneCP5_13p6TeV_pythia8",
+        "xsec": 82.76,
+        "nmc": 34732273.0,
+        "sumsign": 34732273.0,
+        "sumW": 34732273.876120806,
+        "note": "nmc/sumW from RNTuplizer",
+        "xsec_source": {
+            "class": "GEN",
+            "order": "LO",
+            "ref": "XSDB",
+            "generator_xsec": "82.76",
+            "xsdb_xsec": "82.76",
+            "table": "xsec_2024.csv"
+        }
+    },
+    "QCD_PT470to600_MuEnriched": {
+        "isMC": 1,
+        "PD": "QCD_Bin-PT-470to600_Fil-MuEnriched_TuneCP5_13p6TeV_pythia8",
+        "xsec": 67.67,
+        "nmc": 71786916.0,
+        "sumsign": 71786916.0,
+        "sumW": 71786917.4407934,
+        "note": "nmc/sumW from RNTuplizer",
+        "xsec_source": {
+            "class": "GEN",
+            "order": "LO",
+            "ref": "XSDB",
+            "generator_xsec": "67.67",
+            "xsdb_xsec": "67.67",
+            "table": "xsec_2024.csv"
+        }
+    },
+    "QCD_PT470to600_bcToE": {
+        "isMC": 1,
+        "PD": "QCD_Bin-PT-470to600_Fil-bcToE_TuneCP5_13p6TeV_pythia8",
+        "xsec": 35.35,
+        "nmc": 29400547.0,
+        "sumsign": 29400547.0,
+        "sumW": 29400547.788558125,
+        "note": "nmc/sumW from RNTuplizer",
+        "xsec_source": {
+            "class": "GEN",
+            "order": "LO",
+            "ref": "XSDB",
+            "generator_xsec": "35.35",
+            "xsdb_xsec": "35.35",
+            "table": "xsec_2024.csv"
+        }
+    },
+    "QCD_PT50to80_EMEnriched": {
+        "isMC": 1,
+        "PD": "QCD_Bin-PT-50to80_Fil-EMEnriched_TuneCP5_13p6TeV_pythia8",
+        "xsec": 2130000.0,
+        "nmc": 29057555.0,
+        "sumsign": 29057555.0,
+        "sumW": 29057555.0,
+        "note": "nmc/sumW from RNTuplizer",
+        "xsec_source": {
+            "class": "GEN",
+            "order": "LO",
+            "ref": "XSDB",
+            "generator_xsec": "2130000.0",
+            "xsdb_xsec": "2130000.0",
+            "note": "XSDB record from another campaign",
+            "table": "xsec_2024.csv"
+        }
+    },
+    "QCD_PT50to80_MuEnriched": {
+        "isMC": 1,
+        "PD": "QCD_Bin-PT-50to80_Fil-MuEnriched_TuneCP5_13p6TeV_pythia8",
+        "xsec": 407600.0,
+        "nmc": 107449521.0,
+        "sumsign": 107449521.0,
+        "sumW": 107449521.0,
+        "note": "nmc/sumW from RNTuplizer",
+        "xsec_source": {
+            "class": "GEN",
+            "order": "LO",
+            "ref": "XSDB",
+            "generator_xsec": "407600.0",
+            "xsdb_xsec": "407600.0",
+            "table": "xsec_2024.csv"
+        }
+    },
+    "QCD_PT50to80_bcToE": {
+        "isMC": 1,
+        "PD": "QCD_Bin-PT-50to80_Fil-bcToE_TuneCP5_13p6TeV_pythia8",
+        "xsec": 270800.0,
+        "nmc": 30131770.0,
+        "sumsign": 30131770.0,
+        "sumW": 30131770.0,
+        "note": "nmc/sumW from RNTuplizer",
+        "xsec_source": {
+            "class": "GEN",
+            "order": "LO",
+            "ref": "XSDB",
+            "generator_xsec": "270800.0",
+            "xsdb_xsec": "270800.0",
+            "table": "xsec_2024.csv"
+        }
+    },
+    "QCD_PT600to800_EMEnriched": {
+        "isMC": 1,
+        "PD": "QCD_Bin-PT-600to800_Fil-EMEnriched_TuneCP5_13p6TeV_pythia8",
+        "xsec": 21.62,
+        "nmc": 32396094.0,
+        "sumsign": 32396094.0,
+        "sumW": 32396094.0,
+        "note": "nmc/sumW from RNTuplizer",
+        "xsec_source": {
+            "class": "GEN",
+            "order": "LO",
+            "ref": "XSDB",
+            "generator_xsec": "21.62",
+            "xsdb_xsec": "21.62",
+            "table": "xsec_2024.csv"
+        }
+    },
+    "QCD_PT600to800_MuEnriched": {
+        "isMC": 1,
+        "PD": "QCD_Bin-PT-600to800_Fil-MuEnriched_TuneCP5_13p6TeV_pythia8",
+        "xsec": 21.27,
+        "nmc": 85842835.0,
+        "sumsign": 85842835.0,
+        "sumW": 85842835.0,
+        "note": "nmc/sumW from RNTuplizer",
+        "xsec_source": {
+            "class": "GEN",
+            "order": "LO",
+            "ref": "XSDB",
+            "generator_xsec": "21.27",
+            "xsdb_xsec": "21.27",
+            "table": "xsec_2024.csv"
+        }
+    },
+    "QCD_PT600to800_bcToE": {
+        "isMC": 1,
+        "PD": "QCD_Bin-PT-600to800_Fil-bcToE_TuneCP5_13p6TeV_pythia8",
+        "xsec": 10.85,
+        "nmc": 32966804.0,
+        "sumsign": 32966804.0,
+        "sumW": 32966804.0,
+        "note": "nmc/sumW from RNTuplizer",
+        "xsec_source": {
+            "class": "GEN",
+            "order": "LO",
+            "ref": "XSDB",
+            "generator_xsec": "10.85",
+            "xsdb_xsec": "10.85",
+            "table": "xsec_2024.csv"
+        }
+    },
+    "QCD_PT800to1000_EMEnriched": {
+        "isMC": 1,
+        "PD": "QCD_Bin-PT-800to1000_Fil-EMEnriched_TuneCP5_13p6TeV_pythia8",
+        "xsec": 3.361,
+        "nmc": 32018900.0,
+        "sumsign": 32018900.0,
+        "sumW": 32018900.0,
+        "note": "nmc/sumW from RNTuplizer",
+        "xsec_source": {
+            "class": "GEN",
+            "order": "LO",
+            "ref": "XSDB",
+            "generator_xsec": "3.361",
+            "xsdb_xsec": "3.361",
+            "table": "xsec_2024.csv"
+        }
+    },
+    "QCD_PT800to1000_MuEnriched": {
+        "isMC": 1,
+        "PD": "QCD_Bin-PT-800to1000_Fil-MuEnriched_TuneCP5_13p6TeV_pythia8",
+        "xsec": 3.89,
+        "nmc": 81930100.0,
+        "sumsign": 81930100.0,
+        "sumW": 81930100.0,
+        "note": "nmc/sumW from RNTuplizer",
+        "xsec_source": {
+            "class": "GEN",
+            "order": "LO",
+            "ref": "XSDB",
+            "generator_xsec": "3.89",
+            "xsdb_xsec": "3.89",
+            "table": "xsec_2024.csv"
+        }
+    },
+    "QCD_PT800to1000_bcToE": {
+        "isMC": 1,
+        "PD": "QCD_Bin-PT-800to1000_Fil-bcToE_TuneCP5_13p6TeV_pythia8",
+        "xsec": 1.96,
+        "nmc": 31551377.0,
+        "sumsign": 31551377.0,
+        "sumW": 31551377.0,
+        "note": "nmc/sumW from RNTuplizer",
+        "xsec_source": {
+            "class": "GEN",
+            "order": "LO",
+            "ref": "XSDB",
+            "generator_xsec": "1.96",
+            "xsdb_xsec": "1.96",
+            "table": "xsec_2024.csv"
+        }
+    },
+    "QCD_PT80to120_EMEnriched": {
+        "isMC": 1,
+        "PD": "QCD_Bin-PT-80to120_Fil-EMEnriched_TuneCP5_13p6TeV_pythia8",
+        "xsec": 391400.0,
+        "nmc": 29437751.0,
+        "sumsign": 29437751.0,
+        "sumW": 29442056.059343934,
+        "note": "nmc/sumW from RNTuplizer",
+        "xsec_source": {
+            "class": "GEN",
+            "order": "LO",
+            "ref": "XSDB",
+            "generator_xsec": "391400.0",
+            "xsdb_xsec": "391400.0",
+            "table": "xsec_2024.csv"
+        }
+    },
+    "QCD_PT80to120_MuEnriched": {
+        "isMC": 1,
+        "PD": "QCD_Bin-PT-80to120_Fil-MuEnriched_TuneCP5_13p6TeV_pythia8",
+        "xsec": 96070.0,
+        "nmc": 94128199.0,
+        "sumsign": 94128199.0,
+        "sumW": 94137685.59188962,
+        "note": "nmc/sumW from RNTuplizer",
+        "xsec_source": {
+            "class": "GEN",
+            "order": "LO",
+            "ref": "XSDB",
+            "generator_xsec": "96070.0",
+            "xsdb_xsec": "96070.0",
+            "table": "xsec_2024.csv"
+        }
+    },
+    "QCD_PT80to120_bcToE": {
+        "isMC": 1,
+        "PD": "QCD_Bin-PT-80to120_Fil-bcToE_TuneCP5_13p6TeV_pythia8",
+        "xsec": 60250.0,
+        "nmc": 27867233.0,
+        "sumsign": 27867233.0,
+        "sumW": 27870250.963623643,
+        "note": "nmc/sumW from RNTuplizer",
+        "xsec_source": {
+            "class": "GEN",
+            "order": "LO",
+            "ref": "XSDB",
+            "generator_xsec": "60250.0",
+            "xsdb_xsec": "60250.0",
+            "table": "xsec_2024.csv"
+        }
+    },
+    "tHq": {
+        "isMC": 1,
+        "PD": "THQ-4FS-ctcvcp_Par-M-125_TuneCP5_13p6TeV_madgraph-pythia8",
+        "xsec": 0.7434,
+        "nmc": 19984991.0,
+        "sumsign": 19984991.0,
+        "sumW": 19984991.0,
+        "note": "nmc/sumW from RNTuplizer",
+        "xsec_source": {
+            "class": "GEN",
+            "order": "LO",
+            "ref": "XSDB",
+            "generator_xsec": "0.7434",
+            "xsdb_xsec": "0.7434",
+            "an25154_xsec": "0.7445",
+            "table": "xsec_2024.csv"
+        }
+    },
+    "tHW": {
+        "isMC": 1,
+        "PD": "THW-5FS-ctcvcp_Par-M-125_TuneCP5_13p6TeV_madgraph-pythia8",
+        "xsec": 0.1333,
+        "nmc": 14983985.0,
+        "sumsign": 14983985.0,
+        "sumW": 14983985.0,
+        "note": "nmc/sumW from RNTuplizer",
+        "xsec_source": {
+            "class": "GEN",
+            "order": "LO",
+            "ref": "XSDB",
+            "generator_xsec": "0.1333",
+            "xsdb_xsec": "0.1333",
+            "an25154_xsec": "0.1331",
+            "table": "xsec_2024.csv"
+        }
+    },
+    "TTG_1J_PTG100toInf": {
+        "isMC": 1,
+        "PD": "TTG-1Jets_Bin-PTG-100_TuneCP5_13p6TeV_amcatnloFXFXold-pythia8",
+        "xsec": 0.523,
+        "nmc": 10495130.0,
+        "sumsign": 3984160.0,
+        "sumW": 40144719.97634888,
+        "note": "nmc/sumW from RNTuplizer",
+        "xsec_source": {
+            "class": "GEN",
+            "order": "NLO",
+            "ref": "XSDB",
+            "generator_xsec": "0.523",
+            "xsdb_xsec": "0.523",
+            "note": "AN-25-154 used the 2022 PTG-binned samples (4.216, 0.4114, 0.1284)",
+            "table": "xsec_2024.csv"
+        }
+    },
+    "TTG_1J_PTG200toInf": {
+        "isMC": 1,
+        "PD": "TTG-1Jets_Bin-PTG-200_TuneCP5_13p6TeV_amcatnloFXFXold-pythia8",
+        "xsec": 0.124,
+        "nmc": 9844930.0,
+        "sumsign": 3460470.0,
+        "sumW": 6116444.401613474,
+        "note": "nmc/sumW from RNTuplizer",
+        "xsec_source": {
+            "class": "GEN",
+            "order": "NLO",
+            "ref": "XSDB",
+            "generator_xsec": "0.124",
+            "xsdb_xsec": "0.124",
+            "note": "AN-25-154 used the 2022 PTG-binned samples (4.216, 0.4114, 0.1284)",
+            "table": "xsec_2024.csv"
+        }
+    },
+    "TTG_1J": {
+        "isMC": 1,
+        "PD": "TTG-1Jets_TuneCP5_13p6TeV_amcatnloFXFXold-pythia8",
+        "xsec": 4.629,
+        "nmc": 19394631.0,
+        "sumsign": 7785977.0,
+        "sumW": 164600241.80875397,
+        "note": "nmc/sumW from RNTuplizer",
+        "xsec_source": {
+            "class": "GEN",
+            "order": "NLO",
+            "ref": "XSDB",
+            "generator_xsec": "4.629",
+            "xsdb_xsec": "4.629",
+            "note": "AN-25-154 used the 2022 PTG-binned samples (4.216, 0.4114, 0.1284)",
+            "table": "xsec_2024.csv"
+        }
+    },
+    "TTLL_CPV_madgraph": {
+        "isMC": 1,
+        "PD": "TTLL-AtLeastOneTtoL-CPV_TuneCP5_13p6TeV_madgraph-pythia8",
+        "xsec": 0.05695,
+        "nmc": 59078768.0,
+        "sumsign": 59078768.0,
+        "sumW": 59078768.0,
+        "note": "nmc/sumW from RNTuplizer",
+        "xsec_source": {
+            "class": "GEN",
+            "order": "LO",
+            "ref": "XSDB",
+            "generator_xsec": "0.05695",
+            "xsdb_xsec": "0.05695",
+            "note": "XSDB record from Run3Summer22EE; not used by B2G-25-013",
+            "table": "xsec_2024.csv"
+        }
+    },
+    "ttWtoLNu": {
+        "isMC": 1,
+        "PD": "TTLNu-1Jets_TuneCP5_13p6TeV_amcatnloFXFX-pythia8",
+        "xsec": 0.28772999999999993,
+        "nmc": 20362371.0,
+        "sumsign": 10448965.0,
+        "sumW": 8848469.113458693,
+        "note": "nmc/sumW from RNTuplizer",
+        "xsec_formula": "0.2502*1.15",
+        "xsec_source": {
+            "class": "HO*K",
+            "order": "aN3LO QCD",
+            "ref": "ttWaN3LO",
+            "kfactor": "1.15",
+            "generator_xsec": "0.2502",
+            "xsdb_xsec": "0.2505",
+            "an25154_xsec": "0.2877",
+            "note": "generator value as in AN-25-154 (XSDB has only a Run3Summer22EE record, 0.2505)",
+            "table": "xsec_2024.csv"
+        }
+    },
+    "TTTT": {
+        "isMC": 1,
+        "PD": "TTTT_TuneCP5_13p6TeV_amcatnlo-pythia8",
+        "xsec": 0.009652,
+        "nmc": 9776800.0,
+        "sumsign": 4397284.0,
+        "sumW": 94510.32938678563,
+        "note": "nmc/sumW from RNTuplizer",
+        "xsec_source": {
+            "class": "GEN",
+            "order": "NLO QCD",
+            "ref": "XSDB",
+            "generator_xsec": "0.009652",
+            "xsdb_xsec": "0.009652",
+            "an25154_xsec": "0.009652",
+            "note": "XSDB record from Run3Summer22EE, labelled LO in XSDB; the aMC@NLO sample is NLO QCD (as in AN-25-154)",
+            "table": "xsec_2024.csv"
+        }
+    },
+    "tWZ_thadWlep": {
+        "isMC": 1,
+        "PD": "TWZ-Tto2Q-WtoLNu-Zto2L-DR1_TuneCP5_13p6TeV_amcatnlo-pythia8",
+        "xsec": 0.002964,
+        "nmc": 10992000.0,
+        "sumsign": 6548898.0,
+        "sumW": 32770.517333314754,
+        "note": "nmc/sumW from RNTuplizer",
+        "xsec_source": {
+            "class": "GEN",
+            "order": "NLO",
+            "ref": "XSDB",
+            "generator_xsec": "0.002964",
+            "xsdb_xsec": "0.002964",
+            "an25154_xsec": "0.00334",
+            "note": "2024 XSDB (decided by the user, 2026-11-24); 11% below AN-25-154 (2022 sample). No prediction beyond NLO QCD exists. CMS TOP-24-009 (arXiv:2510.19080) quotes 148 +10/-9 fb at NLO (DR1); x BR gives 3.28/3.28/1.59 fb, i.e. 2024 XSDB is ~10% lower",
+            "table": "xsec_2024.csv"
+        }
+    },
+    "tWZ_tlepWhad": {
+        "isMC": 1,
+        "PD": "TWZ-TtoLNu-Wto2Q-Zto2L-DR1_TuneCP5_13p6TeV_amcatnlo-pythia8",
+        "xsec": 0.002964,
+        "nmc": 10969000.0,
+        "sumsign": 6530304.0,
+        "sumW": 32677.47343504429,
+        "note": "nmc/sumW from RNTuplizer",
+        "xsec_source": {
+            "class": "GEN",
+            "order": "NLO",
+            "ref": "XSDB",
+            "generator_xsec": "0.002964",
+            "xsdb_xsec": "0.002964",
+            "an25154_xsec": "0.00334",
+            "note": "2024 XSDB (decided by the user, 2026-11-24); 11% below AN-25-154 (2022 sample). No prediction beyond NLO QCD exists. CMS TOP-24-009 (arXiv:2510.19080) quotes 148 +10/-9 fb at NLO (DR1); x BR gives 3.28/3.28/1.59 fb, i.e. 2024 XSDB is ~10% lower",
+            "table": "xsec_2024.csv"
+        }
+    },
+    "tWZ_tlepWlep": {
+        "isMC": 1,
+        "PD": "TWZ-TtoLNu-WtoLNu-Zto2L-DR1_TuneCP5_13p6TeV_amcatnlo-pythia8",
+        "xsec": 0.001392,
+        "nmc": 10975000.0,
+        "sumsign": 6534092.0,
+        "sumW": 15354.105810827576,
+        "note": "nmc/sumW from RNTuplizer",
+        "xsec_source": {
+            "class": "GEN",
+            "order": "NLO",
+            "ref": "XSDB",
+            "generator_xsec": "0.001392",
+            "xsdb_xsec": "0.001392",
+            "an25154_xsec": "0.00167",
+            "note": "2024 XSDB (decided by the user, 2026-11-24); 17% below AN-25-154 (2022 sample). No prediction beyond NLO QCD exists. CMS TOP-24-009 (arXiv:2510.19080) quotes 148 +10/-9 fb at NLO (DR1); x BR gives 3.28/3.28/1.59 fb, i.e. 2024 XSDB is ~10% lower",
+            "table": "xsec_2024.csv"
+        }
+    },
+    "tZq": {
+        "isMC": 1,
+        "PD": "TZQB-Zto2L-4FS_Bin-MLL-30_TuneCP5_13p6TeV_amcatnlo-pythia8",
+        "xsec": 0.07968,
+        "nmc": 8858000.0,
+        "sumsign": 2382294.0,
+        "sumW": 723403.2908622622,
+        "note": "nmc/sumW from RNTuplizer",
+        "xsec_source": {
+            "class": "GEN",
+            "order": "NLO",
+            "ref": "XSDB",
+            "generator_xsec": "0.07968",
+            "xsdb_xsec": "0.07968",
+            "an25154_xsec": "0.08",
+            "note": "AN-25-154 0.08 (XSDB of the 2022 sample)",
+            "table": "xsec_2024.csv"
+        }
+    },
+    "VBFHtoZZto4L_M125": {
+        "isMC": 1,
+        "PD": "VBFHto2Zto4L_Par-M-125_TuneCP5_13p6TeV_powheg-jhugen-pythia8",
+        "xsec": 0.00112,
+        "nmc": 1372933.0,
+        "sumsign": 1371259.0,
+        "sumW": 5797532.233596802,
+        "note": "nmc/sumW from RNTuplizer",
+        "xsec_source": {
+            "class": "HO",
+            "order": "NNLO QCD + NLO EW",
+            "ref": "LHCHWG136TeV",
+            "xsdb_xsec": "4.224",
+            "an25154_xsec": "0.00112",
+            "table": "xsec_2024.csv"
+        }
+    },
+    "WWW": {
+        "isMC": 1,
+        "PD": "WWW-4F_TuneCP5_13p6TeV_amcatnlo-pythia8",
+        "xsec": 0.2328,
+        "nmc": 4299284.0,
+        "sumsign": 3903944.0,
+        "sumW": 1000694.7596406937,
+        "note": "nmc/sumW from RNTuplizer",
+        "xsec_source": {
+            "class": "GEN",
+            "order": "NLO",
+            "ref": "XSDB",
+            "generator_xsec": "0.2328",
+            "xsdb_xsec": "0.2328",
+            "an25154_xsec": "0.2328",
+            "table": "xsec_2024.csv"
+        }
+    },
+    "WWZ": {
+        "isMC": 1,
+        "PD": "WWZ-4F_TuneCP5_13p6TeV_amcatnlo-pythia8",
+        "xsec": 0.1851,
+        "nmc": 16197159.0,
+        "sumsign": 14736945.0,
+        "sumW": 3000370.2571825683,
+        "note": "nmc/sumW from RNTuplizer",
+        "xsec_source": {
+            "class": "GEN",
+            "order": "NLO",
+            "ref": "XSDB",
+            "generator_xsec": "0.1851",
+            "xsdb_xsec": "0.1851",
+            "an25154_xsec": "0.1851",
+            "table": "xsec_2024.csv"
+        }
+    },
+    "WW_pythia": {
+        "isMC": 1,
+        "PD": "WW_TuneCP5_13p6TeV_pythia8",
+        "xsec": 124.4,
+        "nmc": 63994208.0,
+        "sumsign": 63994208.0,
+        "sumW": 63994706.061731815,
+        "note": "nmc/sumW from RNTuplizer",
+        "xsec_source": {
+            "class": "HO",
+            "order": "NNLO QCD + NLO EW",
+            "ref": "MATRIX,CMS_MATRIX_XS_13p6TeV",
+            "xsdb_xsec": "80.23",
+            "an25154_xsec": "124.4",
+            "table": "xsec_2024.csv"
+        }
+    },
+    "WZZ": {
+        "isMC": 1,
+        "PD": "WZZ-5F_TuneCP5_13p6TeV_amcatnlo-pythia8",
+        "xsec": 0.06206,
+        "nmc": 16199286.0,
+        "sumsign": 14729084.0,
+        "sumW": 1005658.456789285,
+        "note": "nmc/sumW from RNTuplizer",
+        "xsec_source": {
+            "class": "GEN",
+            "order": "NLO",
+            "ref": "XSDB",
+            "generator_xsec": "0.06206",
+            "xsdb_xsec": "0.06206",
+            "an25154_xsec": "0.06206",
+            "table": "xsec_2024.csv"
+        }
+    },
+    "WZ_pythia": {
+        "isMC": 1,
+        "PD": "WZ_TuneCP5_13p6TeV_pythia8",
+        "xsec": 54.1,
+        "nmc": 30547100.0,
+        "sumsign": 30547100.0,
+        "sumW": 30547100.0,
+        "note": "nmc/sumW from RNTuplizer",
+        "xsec_source": {
+            "class": "HO",
+            "order": "NNLO QCD + NLO EW",
+            "ref": "MATRIX,CMS_MATRIX_XS_13p6TeV",
+            "xsdb_xsec": "29.1",
+            "an25154_xsec": "54.1",
+            "table": "xsec_2024.csv"
+        }
+    },
+    "WZto3LNu_1J_amcatnloFXFX": {
+        "isMC": 1,
+        "PD": "WZto3LNu-1Jets-4FS_TuneCP5_13p6TeV_amcatnloFXFX-pythia8",
+        "xsec": 5.3217,
+        "nmc": 57760012.0,
+        "sumsign": 36722452.0,
+        "sumW": 471069978.3547821,
+        "note": "nmc/sumW from RNTuplizer",
+        "xsec_source": {
+            "class": "HO",
+            "order": "NNLO QCD",
+            "ref": "MATRIX,CMS_MATRIX_XS_13p6TeV",
+            "xsdb_xsec": "5.315",
+            "note": "forNextIteration N9 sample. Decided (user, 2026-11-24): MATRIX NNLO; the POWHEG sample stays the default WZ",
+            "table": "xsec_2024.csv"
+        }
+    },
+    "WminusHtoNonbb_M125": {
+        "isMC": 1,
+        "PD": "WminusH-HtoNon2B_Par-M-125_TuneCP5_13p6TeV_amcatnloFXFX-pythia8",
+        "xsec": 0.23707151999999998,
+        "nmc": 3697133.0,
+        "sumsign": 2250293.0,
+        "sumW": 7087996.637835264,
+        "note": "nmc/sumW from RNTuplizer",
+        "xsec_formula": "0.5677*(1-0.5824)",
+        "xsec_source": {
+            "class": "HO",
+            "order": "NNLO QCD + NLO EW",
+            "ref": "LHCHWG136TeV",
+            "xsdb_xsec": "0.6409",
+            "note": "arXiv:2402.09955 Table 3. BR(H->non-bb) = 1-0.5824 (YR4; decided by the user on 2026-11-24 for all Higgs samples)",
+            "table": "xsec_2024.csv"
+        }
+    },
+    "WplusHtoNonbb_M125": {
+        "isMC": 1,
+        "PD": "WplusH-HtoNon2B_Par-M-125_TuneCP5_13p6TeV_amcatnloFXFX-pythia8",
+        "xsec": 0.37120464,
+        "nmc": 4074508.0,
+        "sumsign": 2454676.0,
+        "sumW": 12421020.927606583,
+        "note": "nmc/sumW from RNTuplizer",
+        "xsec_formula": "0.8889*(1-0.5824)",
+        "xsec_source": {
+            "class": "HO",
+            "order": "NNLO QCD + NLO EW",
+            "ref": "LHCHWG136TeV",
+            "xsdb_xsec": "1.024",
+            "note": "arXiv:2402.09955 Table 3. BR(H->non-bb) = 1-0.5824 (YR4; decided by the user on 2026-11-24 for all Higgs samples)",
+            "table": "xsec_2024.csv"
+        }
+    },
+    "WtoENu_2J": {
+        "isMC": 1,
+        "PD": "WtoENu-2Jets_TuneCP5_13p6TeV_amcatnloFXFX-pythia8",
+        "xsec": 21216.7,
+        "nmc": 551472268.0,
+        "sumsign": 375755812.0,
+        "sumW": 97500712986025.19,
+        "note": "nmc/sumW from RNTuplizer",
+        "xsec_source": {
+            "class": "HO",
+            "order": "NNLO QCD",
+            "ref": "MATRIX,CMS_MATRIX_XS_13p6TeV",
+            "xsdb_xsec": "68430.0",
+            "note": "MATRIX e-nubar + e+nu per flavour (decided by the user, 2026-11-24). AN-25-154 used XSDB NLO 64481.58 (all flavours) / 3 = 21493.9. The 2024 per-flavour XSDB records (~68k) carry the all-flavour value",
+            "table": "xsec_2024.csv"
+        }
+    },
+    "WtoENu_4J": {
+        "isMC": 1,
+        "PD": "WtoENu-4Jets_TuneCP5_13p6TeV_madgraphMLM-pythia8",
+        "xsec": 21216.7,
+        "nmc": 498285341.0,
+        "sumsign": 498285341.0,
+        "sumW": 62832640873013.21,
+        "note": "nmc/sumW from RNTuplizer",
+        "xsec_source": {
+            "class": "HO",
+            "order": "NNLO QCD",
+            "ref": "MATRIX,CMS_MATRIX_XS_13p6TeV",
+            "xsdb_xsec": "55330.0",
+            "note": "MATRIX e-nubar + e+nu per flavour (decided by the user, 2026-11-24). AN-25-154 used XSDB NLO 64481.58 (all flavours) / 3 = 21493.9. The 2024 per-flavour XSDB records (~68k) carry the all-flavour value",
+            "table": "xsec_2024.csv"
+        }
+    },
+    "WtoMuNu_2J": {
+        "isMC": 1,
+        "PD": "WtoMuNu-2Jets_TuneCP5_13p6TeV_amcatnloFXFX-pythia8",
+        "xsec": 21216.7,
+        "nmc": 534876475.0,
+        "sumsign": 364418113.0,
+        "sumW": 94558819072961.92,
+        "note": "nmc/sumW from RNTuplizer",
+        "xsec_source": {
+            "class": "HO",
+            "order": "NNLO QCD",
+            "ref": "MATRIX,CMS_MATRIX_XS_13p6TeV",
+            "xsdb_xsec": "68100.0",
+            "note": "MATRIX e-nubar + e+nu per flavour (decided by the user, 2026-11-24). AN-25-154 used XSDB NLO 64481.58 (all flavours) / 3 = 21493.9. The 2024 per-flavour XSDB records (~68k) carry the all-flavour value",
+            "table": "xsec_2024.csv"
+        }
+    },
+    "WtoMuNu_4J": {
+        "isMC": 1,
+        "PD": "WtoMuNu-4Jets_TuneCP5_13p6TeV_madgraphMLM-pythia8",
+        "xsec": 21216.7,
+        "nmc": 425214791.0,
+        "sumsign": 425214791.0,
+        "sumW": 53620400563734.89,
+        "note": "nmc/sumW from RNTuplizer",
+        "xsec_source": {
+            "class": "HO",
+            "order": "NNLO QCD",
+            "ref": "MATRIX,CMS_MATRIX_XS_13p6TeV",
+            "xsdb_xsec": "55380.0",
+            "note": "MATRIX e-nubar + e+nu per flavour (decided by the user, 2026-11-24). AN-25-154 used XSDB NLO 64481.58 (all flavours) / 3 = 21493.9. The 2024 per-flavour XSDB records (~68k) carry the all-flavour value",
+            "table": "xsec_2024.csv"
+        }
+    },
+    "WtoTauNu_2J": {
+        "isMC": 1,
+        "PD": "WtoTauNu-2Jets_TuneCP5_13p6TeV_amcatnloFXFX-pythia8",
+        "xsec": 21216.7,
+        "nmc": 499554739.0,
+        "sumsign": 339746853.0,
+        "sumW": 88157147126864.11,
+        "note": "nmc/sumW from RNTuplizer",
+        "xsec_source": {
+            "class": "HO",
+            "order": "NNLO QCD",
+            "ref": "MATRIX,CMS_MATRIX_XS_13p6TeV",
+            "xsdb_xsec": "68080.0",
+            "note": "MATRIX e-nubar + e+nu per flavour (decided by the user, 2026-11-24). AN-25-154 used XSDB NLO 64481.58 (all flavours) / 3 = 21493.9. The 2024 per-flavour XSDB records (~68k) carry the all-flavour value",
+            "table": "xsec_2024.csv"
+        }
+    },
+    "WtoTauNu_4J": {
+        "isMC": 1,
+        "PD": "WtoTauNu-4Jets_TuneCP5_13p6TeV_madgraphMLM-pythia8",
+        "xsec": 21216.7,
+        "nmc": 463502869.0,
+        "sumsign": 463502869.0,
+        "sumW": 58445654661472.43,
+        "note": "nmc/sumW from RNTuplizer",
+        "xsec_source": {
+            "class": "HO",
+            "order": "NNLO QCD",
+            "ref": "MATRIX,CMS_MATRIX_XS_13p6TeV",
+            "xsdb_xsec": "55460.0",
+            "note": "MATRIX e-nubar + e+nu per flavour (decided by the user, 2026-11-24). AN-25-154 used XSDB NLO 64481.58 (all flavours) / 3 = 21493.9. The 2024 per-flavour XSDB records (~68k) carry the all-flavour value",
+            "table": "xsec_2024.csv"
+        }
+    },
+    "ZHtoNonbb_M125": {
+        "isMC": 1,
+        "PD": "ZH-HtoNon2B_Par-M-125_TuneCP5_13p6TeV_amcatnloFXFX-pythia8",
+        "xsec": 0.39417263999999996,
+        "nmc": 4188141.0,
+        "sumsign": 2492791.0,
+        "sumW": 11410903.806220055,
+        "note": "nmc/sumW from RNTuplizer",
+        "xsec_formula": "0.9439*(1-0.5824)",
+        "xsec_source": {
+            "class": "HO",
+            "order": "NNLO QCD + NLO EW",
+            "ref": "LHCHWG136TeV",
+            "xsdb_xsec": "0.9014",
+            "note": "arXiv:2402.09955 Table 4: total 0.9439 pb incl. gg->ZH 0.1360 pb (14.4%). The qqbar-initiated FxFx sample is normalized to qqbar + gg (decided by the user, 2026-11-24, for the feasibility study). BR(H->non-bb) = 1-0.5824 (YR4; decided by the user on 2026-11-24 for all Higgs samples)",
+            "table": "xsec_2024.csv"
+        }
+    },
+    "ZZZ": {
+        "isMC": 1,
+        "PD": "ZZZ-5F_TuneCP5_13p6TeV_amcatnlo-pythia8",
+        "xsec": 0.01591,
+        "nmc": 16192091.0,
+        "sumsign": 14397401.0,
+        "sumW": 258040.24987231754,
+        "note": "nmc/sumW from RNTuplizer",
+        "xsec_source": {
+            "class": "GEN",
+            "order": "NLO",
+            "ref": "XSDB",
+            "generator_xsec": "0.01591",
+            "xsdb_xsec": "0.01591",
+            "an25154_xsec": "0.01591",
+            "table": "xsec_2024.csv"
+        }
+    },
+    "ZZ_pythia": {
+        "isMC": 1,
+        "PD": "ZZ_TuneCP5_13p6TeV_pythia8",
+        "xsec": 17.6,
+        "nmc": 4800000.0,
+        "sumsign": 4800000.0,
+        "sumW": 4800000.0,
+        "note": "nmc/sumW from RNTuplizer",
+        "xsec_source": {
+            "class": "HO",
+            "order": "NNLO QCD + NLO EW",
+            "ref": "MATRIX,CMS_MATRIX_XS_13p6TeV",
+            "xsdb_xsec": "12.75",
+            "an25154_xsec": "17.6",
+            "table": "xsec_2024.csv"
+        }
+    },
+    "TTToHcToWAToMuMu-MHc130_MA100": {
+        "isMC": 1,
+        "PD": "TTToHcToWA_AToMuMu_MHc-130_MA-100_MultiLepFilter_TuneCP5_cff",
+        "xsec": 0.00341528,
+        "xsec_formula": "0.005*0.683056",
+        "nmc": 303960.0,
+        "sumsign": 303960.0,
+        "sumW": 518.4530588191701,
+        "filterEff": 0.683056,
+        "note": "private 2024 signal; previous convention (15 fb at 13 TeV scaled to 13.6 TeV, filterEff separate); filterEff from RNTuplizer QC; sumW/",
+        "xsec_source": {
+            "class": "convention",
+            "order": "",
+            "note": "r = 1 <-> sigma_sig x B(WW -> non-had) = 5 fb before the generator filter; xsec = 0.005 pb x filterEff (RNTuplizer QC); filterEff already included, do not apply again (user decision, 2026-11-24)"
+        }
+    },
+    "TTToHcToWAToMuMu-MHc130_MA105": {
+        "isMC": 1,
+        "PD": "TTToHcToWA_AToMuMu_MHc-130_MA-105_MultiLepFilter_TuneCP5_cff",
+        "xsec": 0.00337316,
+        "xsec_formula": "0.005*0.674632",
+        "nmc": 313704.0,
+        "sumsign": 313704.0,
+        "sumW": 234.99333819758613,
+        "filterEff": 0.674632,
+        "note": "private 2024 signal; previous convention (15 fb at 13 TeV scaled to 13.6 TeV, filterEff separate); filterEff from RNTuplizer QC; sumW/",
+        "xsec_source": {
+            "class": "convention",
+            "order": "",
+            "note": "r = 1 <-> sigma_sig x B(WW -> non-had) = 5 fb before the generator filter; xsec = 0.005 pb x filterEff (RNTuplizer QC); filterEff already included, do not apply again (user decision, 2026-11-24)"
+        }
+    },
+    "TTToHcToWAToMuMu-MHc130_MA110": {
+        "isMC": 1,
+        "PD": "TTToHcToWA_AToMuMu_MHc-130_MA-110_MultiLepFilter_TuneCP5_cff",
+        "xsec": 0.0033037100000000005,
+        "xsec_formula": "0.005*0.660742",
+        "nmc": 307245.0,
+        "sumsign": 307245.0,
+        "sumW": 82.54252112971153,
+        "filterEff": 0.660742,
+        "note": "private 2024 signal; previous convention (15 fb at 13 TeV scaled to 13.6 TeV, filterEff separate); filterEff from RNTuplizer QC; sumW/",
+        "xsec_source": {
+            "class": "convention",
+            "order": "",
+            "note": "r = 1 <-> sigma_sig x B(WW -> non-had) = 5 fb before the generator filter; xsec = 0.005 pb x filterEff (RNTuplizer QC); filterEff already included, do not apply again (user decision, 2026-11-24)"
+        }
+    },
+    "TTToHcToWAToMuMu-MHc130_MA115": {
+        "isMC": 1,
+        "PD": "TTToHcToWA_AToMuMu_MHc-130_MA-115_MultiLepFilter_TuneCP5_cff",
+        "xsec": 0.00319707,
+        "xsec_formula": "0.005*0.639414",
+        "nmc": 310116.0,
+        "sumsign": 310116.0,
+        "sumW": 21.66137158626225,
+        "filterEff": 0.639414,
+        "note": "private 2024 signal; previous convention (15 fb at 13 TeV scaled to 13.6 TeV, filterEff separate); filterEff from RNTuplizer QC; sumW/",
+        "xsec_source": {
+            "class": "convention",
+            "order": "",
+            "note": "r = 1 <-> sigma_sig x B(WW -> non-had) = 5 fb before the generator filter; xsec = 0.005 pb x filterEff (RNTuplizer QC); filterEff already included, do not apply again (user decision, 2026-11-24)"
+        }
+    },
+    "TTToHcToWAToMuMu-MHc130_MA120": {
+        "isMC": 1,
+        "PD": "TTToHcToWA_AToMuMu_MHc-130_MA-120_MultiLepFilter_TuneCP5_cff",
+        "xsec": 0.003000145,
+        "xsec_formula": "0.005*0.600029",
+        "nmc": 306015.0,
+        "sumsign": 306015.0,
+        "sumW": 3.0889705268818943,
+        "filterEff": 0.600029,
+        "note": "private 2024 signal; previous convention (15 fb at 13 TeV scaled to 13.6 TeV, filterEff separate); filterEff from RNTuplizer QC; sumW/",
+        "xsec_source": {
+            "class": "convention",
+            "order": "",
+            "note": "r = 1 <-> sigma_sig x B(WW -> non-had) = 5 fb before the generator filter; xsec = 0.005 pb x filterEff (RNTuplizer QC); filterEff already included, do not apply again (user decision, 2026-11-24)"
+        }
+    },
+    "TTToHcToWAToMuMu-MHc130_MA125": {
+        "isMC": 1,
+        "PD": "TTToHcToWA_AToMuMu_MHc-130_MA-125_MultiLepFilter_TuneCP5_cff",
+        "xsec": 0.0027189999999999996,
+        "xsec_formula": "0.005*0.5438",
+        "nmc": 301809.0,
+        "sumsign": 301809.0,
+        "sumW": 0.10463344835730481,
+        "filterEff": 0.5438,
+        "note": "private 2024 signal; previous convention (15 fb at 13 TeV scaled to 13.6 TeV, filterEff separate); filterEff from RNTuplizer QC; sumW/",
+        "xsec_source": {
+            "class": "convention",
+            "order": "",
+            "note": "r = 1 <-> sigma_sig x B(WW -> non-had) = 5 fb before the generator filter; xsec = 0.005 pb x filterEff (RNTuplizer QC); filterEff already included, do not apply again (user decision, 2026-11-24)"
+        }
+    },
+    "TTToHcToWAToMuMu-MHc130_MA15": {
+        "isMC": 1,
+        "PD": "TTToHcToWA_AToMuMu_MHc-130_MA-15_MultiLepFilter_TuneCP5_cff",
+        "xsec": 0.003117125,
+        "xsec_formula": "0.005*0.623425",
+        "nmc": 317947.0,
+        "sumsign": 317947.0,
+        "sumW": 493371.1754028797,
+        "filterEff": 0.623425,
+        "note": "private 2024 signal; previous convention (15 fb at 13 TeV scaled to 13.6 TeV, filterEff separate); filterEff from RNTuplizer QC; sumW/",
+        "xsec_source": {
+            "class": "convention",
+            "order": "",
+            "note": "r = 1 <-> sigma_sig x B(WW -> non-had) = 5 fb before the generator filter; xsec = 0.005 pb x filterEff (RNTuplizer QC); filterEff already included, do not apply again (user decision, 2026-11-24)"
+        }
+    },
+    "TTToHcToWAToMuMu-MHc130_MA20": {
+        "isMC": 1,
+        "PD": "TTToHcToWA_AToMuMu_MHc-130_MA-20_MultiLepFilter_TuneCP5_cff",
+        "xsec": 0.003200745,
+        "xsec_formula": "0.005*0.640149",
+        "nmc": 316874.0,
+        "sumsign": 316874.0,
+        "sumW": 580281.532840848,
+        "filterEff": 0.640149,
+        "note": "private 2024 signal; previous convention (15 fb at 13 TeV scaled to 13.6 TeV, filterEff separate); filterEff from RNTuplizer QC; sumW/",
+        "xsec_source": {
+            "class": "convention",
+            "order": "",
+            "note": "r = 1 <-> sigma_sig x B(WW -> non-had) = 5 fb before the generator filter; xsec = 0.005 pb x filterEff (RNTuplizer QC); filterEff already included, do not apply again (user decision, 2026-11-24)"
+        }
+    },
+    "TTToHcToWAToMuMu-MHc130_MA25": {
+        "isMC": 1,
+        "PD": "TTToHcToWA_AToMuMu_MHc-130_MA-25_MultiLepFilter_TuneCP5_cff",
+        "xsec": 0.003301585,
+        "xsec_formula": "0.005*0.660317",
+        "nmc": 310349.0,
+        "sumsign": 310349.0,
+        "sumW": 598811.9508721828,
+        "filterEff": 0.660317,
+        "note": "private 2024 signal; previous convention (15 fb at 13 TeV scaled to 13.6 TeV, filterEff separate); filterEff from RNTuplizer QC; sumW/",
+        "xsec_source": {
+            "class": "convention",
+            "order": "",
+            "note": "r = 1 <-> sigma_sig x B(WW -> non-had) = 5 fb before the generator filter; xsec = 0.005 pb x filterEff (RNTuplizer QC); filterEff already included, do not apply again (user decision, 2026-11-24)"
+        }
+    },
+    "TTToHcToWAToMuMu-MHc130_MA30": {
+        "isMC": 1,
+        "PD": "TTToHcToWA_AToMuMu_MHc-130_MA-30_MultiLepFilter_TuneCP5_cff",
+        "xsec": 0.003375505,
+        "xsec_formula": "0.005*0.675101",
+        "nmc": 313922.0,
+        "sumsign": 313922.0,
+        "sumW": 574768.5980712175,
+        "filterEff": 0.675101,
+        "note": "private 2024 signal; previous convention (15 fb at 13 TeV scaled to 13.6 TeV, filterEff separate); filterEff from RNTuplizer QC; sumW/",
+        "xsec_source": {
+            "class": "convention",
+            "order": "",
+            "note": "r = 1 <-> sigma_sig x B(WW -> non-had) = 5 fb before the generator filter; xsec = 0.005 pb x filterEff (RNTuplizer QC); filterEff already included, do not apply again (user decision, 2026-11-24)"
+        }
+    },
+    "TTToHcToWAToMuMu-MHc130_MA35": {
+        "isMC": 1,
+        "PD": "TTToHcToWA_AToMuMu_MHc-130_MA-35_MultiLepFilter_TuneCP5_cff",
+        "xsec": 0.0034427150000000003,
+        "xsec_formula": "0.005*0.688543",
+        "nmc": 313287.0,
+        "sumsign": 313287.0,
+        "sumW": 482854.39460003376,
+        "filterEff": 0.688543,
+        "note": "private 2024 signal; previous convention (15 fb at 13 TeV scaled to 13.6 TeV, filterEff separate); filterEff from RNTuplizer QC; sumW/",
+        "xsec_source": {
+            "class": "convention",
+            "order": "",
+            "note": "r = 1 <-> sigma_sig x B(WW -> non-had) = 5 fb before the generator filter; xsec = 0.005 pb x filterEff (RNTuplizer QC); filterEff already included, do not apply again (user decision, 2026-11-24)"
+        }
+    },
+    "TTToHcToWAToMuMu-MHc130_MA40": {
+        "isMC": 1,
+        "PD": "TTToHcToWA_AToMuMu_MHc-130_MA-40_MultiLepFilter_TuneCP5_cff",
+        "xsec": 0.00347802,
+        "xsec_formula": "0.005*0.695604",
+        "nmc": 313022.0,
+        "sumsign": 313022.0,
+        "sumW": 342279.3766717911,
+        "filterEff": 0.695604,
+        "note": "private 2024 signal; previous convention (15 fb at 13 TeV scaled to 13.6 TeV, filterEff separate); filterEff from RNTuplizer QC; sumW/",
+        "xsec_source": {
+            "class": "convention",
+            "order": "",
+            "note": "r = 1 <-> sigma_sig x B(WW -> non-had) = 5 fb before the generator filter; xsec = 0.005 pb x filterEff (RNTuplizer QC); filterEff already included, do not apply again (user decision, 2026-11-24)"
+        }
+    },
+    "TTToHcToWAToMuMu-MHc130_MA45": {
+        "isMC": 1,
+        "PD": "TTToHcToWA_AToMuMu_MHc-130_MA-45_MultiLepFilter_TuneCP5_cff",
+        "xsec": 0.00350112,
+        "xsec_formula": "0.005*0.700224",
+        "nmc": 318602.0,
+        "sumsign": 318602.0,
+        "sumW": 182784.7306546569,
+        "filterEff": 0.700224,
+        "note": "private 2024 signal; previous convention (15 fb at 13 TeV scaled to 13.6 TeV, filterEff separate); filterEff from RNTuplizer QC; sumW/",
+        "xsec_source": {
+            "class": "convention",
+            "order": "",
+            "note": "r = 1 <-> sigma_sig x B(WW -> non-had) = 5 fb before the generator filter; xsec = 0.005 pb x filterEff (RNTuplizer QC); filterEff already included, do not apply again (user decision, 2026-11-24)"
+        }
+    },
+    "TTToHcToWAToMuMu-MHc130_MA50": {
+        "isMC": 1,
+        "PD": "TTToHcToWA_AToMuMu_MHc-130_MA-50_MultiLepFilter_TuneCP5_cff",
+        "xsec": 0.00350869,
+        "xsec_formula": "0.005*0.701738",
+        "nmc": 315782.0,
+        "sumsign": 315782.0,
+        "sumW": 56671.71946120262,
+        "filterEff": 0.701738,
+        "note": "private 2024 signal; previous convention (15 fb at 13 TeV scaled to 13.6 TeV, filterEff separate); filterEff from RNTuplizer QC; sumW/",
+        "xsec_source": {
+            "class": "convention",
+            "order": "",
+            "note": "r = 1 <-> sigma_sig x B(WW -> non-had) = 5 fb before the generator filter; xsec = 0.005 pb x filterEff (RNTuplizer QC); filterEff already included, do not apply again (user decision, 2026-11-24)"
+        }
+    },
+    "TTToHcToWAToMuMu-MHc130_MA55": {
+        "isMC": 1,
+        "PD": "TTToHcToWA_AToMuMu_MHc-130_MA-55_MultiLepFilter_TuneCP5_cff",
+        "xsec": 0.0035132799999999997,
+        "xsec_formula": "0.005*0.702656",
+        "nmc": 312682.0,
+        "sumsign": 312682.0,
+        "sumW": 30608.749587975442,
+        "filterEff": 0.702656,
+        "note": "private 2024 signal; previous convention (15 fb at 13 TeV scaled to 13.6 TeV, filterEff separate); filterEff from RNTuplizer QC; sumW/",
+        "xsec_source": {
+            "class": "convention",
+            "order": "",
+            "note": "r = 1 <-> sigma_sig x B(WW -> non-had) = 5 fb before the generator filter; xsec = 0.005 pb x filterEff (RNTuplizer QC); filterEff already included, do not apply again (user decision, 2026-11-24)"
+        }
+    },
+    "TTToHcToWAToMuMu-MHc130_MA60": {
+        "isMC": 1,
+        "PD": "TTToHcToWA_AToMuMu_MHc-130_MA-60_MultiLepFilter_TuneCP5_cff",
+        "xsec": 0.0035129899999999997,
+        "xsec_formula": "0.005*0.702598",
+        "nmc": 316169.0,
+        "sumsign": 316169.0,
+        "sumW": 21352.31978007406,
+        "filterEff": 0.702598,
+        "note": "private 2024 signal; previous convention (15 fb at 13 TeV scaled to 13.6 TeV, filterEff separate); filterEff from RNTuplizer QC; sumW/",
+        "xsec_source": {
+            "class": "convention",
+            "order": "",
+            "note": "r = 1 <-> sigma_sig x B(WW -> non-had) = 5 fb before the generator filter; xsec = 0.005 pb x filterEff (RNTuplizer QC); filterEff already included, do not apply again (user decision, 2026-11-24)"
+        }
+    },
+    "TTToHcToWAToMuMu-MHc130_MA65": {
+        "isMC": 1,
+        "PD": "TTToHcToWA_AToMuMu_MHc-130_MA-65_MultiLepFilter_TuneCP5_cff",
+        "xsec": 0.003509125,
+        "xsec_formula": "0.005*0.701825",
+        "nmc": 308803.0,
+        "sumsign": 308803.0,
+        "sumW": 14824.239699624479,
+        "filterEff": 0.701825,
+        "note": "private 2024 signal; previous convention (15 fb at 13 TeV scaled to 13.6 TeV, filterEff separate); filterEff from RNTuplizer QC; sumW/",
+        "xsec_source": {
+            "class": "convention",
+            "order": "",
+            "note": "r = 1 <-> sigma_sig x B(WW -> non-had) = 5 fb before the generator filter; xsec = 0.005 pb x filterEff (RNTuplizer QC); filterEff already included, do not apply again (user decision, 2026-11-24)"
+        }
+    },
+    "TTToHcToWAToMuMu-MHc130_MA70": {
+        "isMC": 1,
+        "PD": "TTToHcToWA_AToMuMu_MHc-130_MA-70_MultiLepFilter_TuneCP5_cff",
+        "xsec": 0.00350099,
+        "xsec_formula": "0.005*0.700198",
+        "nmc": 311588.0,
+        "sumsign": 311588.0,
+        "sumW": 10565.391505967826,
+        "filterEff": 0.700198,
+        "note": "private 2024 signal; previous convention (15 fb at 13 TeV scaled to 13.6 TeV, filterEff separate); filterEff from RNTuplizer QC; sumW/",
+        "xsec_source": {
+            "class": "convention",
+            "order": "",
+            "note": "r = 1 <-> sigma_sig x B(WW -> non-had) = 5 fb before the generator filter; xsec = 0.005 pb x filterEff (RNTuplizer QC); filterEff already included, do not apply again (user decision, 2026-11-24)"
+        }
+    },
+    "TTToHcToWAToMuMu-MHc130_MA75": {
+        "isMC": 1,
+        "PD": "TTToHcToWA_AToMuMu_MHc-130_MA-75_MultiLepFilter_TuneCP5_cff",
+        "xsec": 0.003496875,
+        "xsec_formula": "0.005*0.699375",
+        "nmc": 307725.0,
+        "sumsign": 307725.0,
+        "sumW": 7224.928814617917,
+        "filterEff": 0.699375,
+        "note": "private 2024 signal; previous convention (15 fb at 13 TeV scaled to 13.6 TeV, filterEff separate); filterEff from RNTuplizer QC; sumW/",
+        "xsec_source": {
+            "class": "convention",
+            "order": "",
+            "note": "r = 1 <-> sigma_sig x B(WW -> non-had) = 5 fb before the generator filter; xsec = 0.005 pb x filterEff (RNTuplizer QC); filterEff already included, do not apply again (user decision, 2026-11-24)"
+        }
+    },
+    "TTToHcToWAToMuMu-MHc130_MA80": {
+        "isMC": 1,
+        "PD": "TTToHcToWA_AToMuMu_MHc-130_MA-80_MultiLepFilter_TuneCP5_cff",
+        "xsec": 0.003487365,
+        "xsec_formula": "0.005*0.697473",
+        "nmc": 313863.0,
+        "sumsign": 313863.0,
+        "sumW": 4924.66559193749,
+        "filterEff": 0.697473,
+        "note": "private 2024 signal; previous convention (15 fb at 13 TeV scaled to 13.6 TeV, filterEff separate); filterEff from RNTuplizer QC; sumW/",
+        "xsec_source": {
+            "class": "convention",
+            "order": "",
+            "note": "r = 1 <-> sigma_sig x B(WW -> non-had) = 5 fb before the generator filter; xsec = 0.005 pb x filterEff (RNTuplizer QC); filterEff already included, do not apply again (user decision, 2026-11-24)"
+        }
+    },
+    "TTToHcToWAToMuMu-MHc130_MA85": {
+        "isMC": 1,
+        "PD": "TTToHcToWA_AToMuMu_MHc-130_MA-85_MultiLepFilter_TuneCP5_cff",
+        "xsec": 0.0034861,
+        "xsec_formula": "0.005*0.69722",
+        "nmc": 313749.0,
+        "sumsign": 313749.0,
+        "sumW": 3147.890993920155,
+        "filterEff": 0.69722,
+        "note": "private 2024 signal; previous convention (15 fb at 13 TeV scaled to 13.6 TeV, filterEff separate); filterEff from RNTuplizer QC; sumW/",
+        "xsec_source": {
+            "class": "convention",
+            "order": "",
+            "note": "r = 1 <-> sigma_sig x B(WW -> non-had) = 5 fb before the generator filter; xsec = 0.005 pb x filterEff (RNTuplizer QC); filterEff already included, do not apply again (user decision, 2026-11-24)"
+        }
+    },
+    "TTToHcToWAToMuMu-MHc130_MA90": {
+        "isMC": 1,
+        "PD": "TTToHcToWA_AToMuMu_MHc-130_MA-90_MultiLepFilter_TuneCP5_cff",
+        "xsec": 0.00346769,
+        "xsec_formula": "0.005*0.693538",
+        "nmc": 315560.0,
+        "sumsign": 315560.0,
+        "sumW": 1908.8417919776402,
+        "filterEff": 0.693538,
+        "note": "private 2024 signal; previous convention (15 fb at 13 TeV scaled to 13.6 TeV, filterEff separate); filterEff from RNTuplizer QC; sumW/",
+        "xsec_source": {
+            "class": "convention",
+            "order": "",
+            "note": "r = 1 <-> sigma_sig x B(WW -> non-had) = 5 fb before the generator filter; xsec = 0.005 pb x filterEff (RNTuplizer QC); filterEff already included, do not apply again (user decision, 2026-11-24)"
+        }
+    },
+    "TTToHcToWAToMuMu-MHc130_MA95": {
+        "isMC": 1,
+        "PD": "TTToHcToWA_AToMuMu_MHc-130_MA-95_MultiLepFilter_TuneCP5_cff",
+        "xsec": 0.0034448250000000003,
+        "xsec_formula": "0.005*0.688965",
+        "nmc": 313479.0,
+        "sumsign": 313479.0,
+        "sumW": 1060.449710297631,
+        "filterEff": 0.688965,
+        "note": "private 2024 signal; previous convention (15 fb at 13 TeV scaled to 13.6 TeV, filterEff separate); filterEff from RNTuplizer QC; sumW/",
+        "xsec_source": {
+            "class": "convention",
+            "order": "",
+            "note": "r = 1 <-> sigma_sig x B(WW -> non-had) = 5 fb before the generator filter; xsec = 0.005 pb x filterEff (RNTuplizer QC); filterEff already included, do not apply again (user decision, 2026-11-24)"
+        }
     }
 }

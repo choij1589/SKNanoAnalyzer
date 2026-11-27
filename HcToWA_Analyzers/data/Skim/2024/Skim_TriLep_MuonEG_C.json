@@ -1,0 +1,25 @@
+{
+    "suffix": "TriLep",
+    "PD": "MuonEG",
+    "isMC": 0,
+    "name": "Skim_TriLep_MuonEG",
+    "path": [
+        "/pnfs/knu.ac.kr/data/cms/store/user/choij/SKNanoSkim/2024/DATA/Skim/choij/Skim_TriLep_MuonEG/PeriodC/tree_10.root",
+        "/pnfs/knu.ac.kr/data/cms/store/user/choij/SKNanoSkim/2024/DATA/Skim/choij/Skim_TriLep_MuonEG/PeriodC/tree_11.root",
+        "/pnfs/knu.ac.kr/data/cms/store/user/choij/SKNanoSkim/2024/DATA/Skim/choij/Skim_TriLep_MuonEG/PeriodC/tree_12.root",
+        "/pnfs/knu.ac.kr/data/cms/store/user/choij/SKNanoSkim/2024/DATA/Skim/choij/Skim_TriLep_MuonEG/PeriodC/tree_13.root",
+        "/pnfs/knu.ac.kr/data/cms/store/user/choij/SKNanoSkim/2024/DATA/Skim/choij/Skim_TriLep_MuonEG/PeriodC/tree_0.root",
+        "/pnfs/knu.ac.kr/data/cms/store/user/choij/SKNanoSkim/2024/DATA/Skim/choij/Skim_TriLep_MuonEG/PeriodC/tree_14.root",
+        "/pnfs/knu.ac.kr/data/cms/store/user/choij/SKNanoSkim/2024/DATA/Skim/choij/Skim_TriLep_MuonEG/PeriodC/tree_1.root",
+        "/pnfs/knu.ac.kr/data/cms/store/user/choij/SKNanoSkim/2024/DATA/Skim/choij/Skim_TriLep_MuonEG/PeriodC/tree_15.root",
+        "/pnfs/knu.ac.kr/data/cms/store/user/choij/SKNanoSkim/2024/DATA/Skim/choij/Skim_TriLep_MuonEG/PeriodC/tree_2.root",
+        "/pnfs/knu.ac.kr/data/cms/store/user/choij/SKNanoSkim/2024/DATA/Skim/choij/Skim_TriLep_MuonEG/PeriodC/tree_16.root",
+        "/pnfs/knu.ac.kr/data/cms/store/user/choij/SKNanoSkim/2024/DATA/Skim/choij/Skim_TriLep_MuonEG/PeriodC/tree_3.root",
+        "/pnfs/knu.ac.kr/data/cms/store/user/choij/SKNanoSkim/2024/DATA/Skim/choij/Skim_TriLep_MuonEG/PeriodC/tree_4.root",
+        "/pnfs/knu.ac.kr/data/cms/store/user/choij/SKNanoSkim/2024/DATA/Skim/choij/Skim_TriLep_MuonEG/PeriodC/tree_5.root",
+        "/pnfs/knu.ac.kr/data/cms/store/user/choij/SKNanoSkim/2024/DATA/Skim/choij/Skim_TriLep_MuonEG/PeriodC/tree_6.root",
+        "/pnfs/knu.ac.kr/data/cms/store/user/choij/SKNanoSkim/2024/DATA/Skim/choij/Skim_TriLep_MuonEG/PeriodC/tree_7.root",
+        "/pnfs/knu.ac.kr/data/cms/store/user/choij/SKNanoSkim/2024/DATA/Skim/choij/Skim_TriLep_MuonEG/PeriodC/tree_8.root",
+        "/pnfs/knu.ac.kr/data/cms/store/user/choij/SKNanoSkim/2024/DATA/Skim/choij/Skim_TriLep_MuonEG/PeriodC/tree_9.root"
+    ]
+}

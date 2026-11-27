@@ -1,0 +1,33 @@
+{
+    "suffix": "TriLep",
+    "PD": "TTTT",
+    "isMC": 1,
+    "name": "Skim_TriLep_TTTT",
+    "path": [
+        "/pnfs/knu.ac.kr/data/cms/store/user/choij/SKNanoSkim/2024/MC/Skim/choij/Skim_TriLep_TTTT/tree_10.root",
+        "/pnfs/knu.ac.kr/data/cms/store/user/choij/SKNanoSkim/2024/MC/Skim/choij/Skim_TriLep_TTTT/tree_11.root",
+        "/pnfs/knu.ac.kr/data/cms/store/user/choij/SKNanoSkim/2024/MC/Skim/choij/Skim_TriLep_TTTT/tree_12.root",
+        "/pnfs/knu.ac.kr/data/cms/store/user/choij/SKNanoSkim/2024/MC/Skim/choij/Skim_TriLep_TTTT/tree_13.root",
+        "/pnfs/knu.ac.kr/data/cms/store/user/choij/SKNanoSkim/2024/MC/Skim/choij/Skim_TriLep_TTTT/tree_0.root",
+        "/pnfs/knu.ac.kr/data/cms/store/user/choij/SKNanoSkim/2024/MC/Skim/choij/Skim_TriLep_TTTT/tree_14.root",
+        "/pnfs/knu.ac.kr/data/cms/store/user/choij/SKNanoSkim/2024/MC/Skim/choij/Skim_TriLep_TTTT/tree_1.root",
+        "/pnfs/knu.ac.kr/data/cms/store/user/choij/SKNanoSkim/2024/MC/Skim/choij/Skim_TriLep_TTTT/tree_15.root",
+        "/pnfs/knu.ac.kr/data/cms/store/user/choij/SKNanoSkim/2024/MC/Skim/choij/Skim_TriLep_TTTT/tree_2.root",
+        "/pnfs/knu.ac.kr/data/cms/store/user/choij/SKNanoSkim/2024/MC/Skim/choij/Skim_TriLep_TTTT/tree_16.root",
+        "/pnfs/knu.ac.kr/data/cms/store/user/choij/SKNanoSkim/2024/MC/Skim/choij/Skim_TriLep_TTTT/tree_3.root",
+        "/pnfs/knu.ac.kr/data/cms/store/user/choij/SKNanoSkim/2024/MC/Skim/choij/Skim_TriLep_TTTT/tree_17.root",
+        "/pnfs/knu.ac.kr/data/cms/store/user/choij/SKNanoSkim/2024/MC/Skim/choij/Skim_TriLep_TTTT/tree_4.root",
+        "/pnfs/knu.ac.kr/data/cms/store/user/choij/SKNanoSkim/2024/MC/Skim/choij/Skim_TriLep_TTTT/tree_18.root",
+        "/pnfs/knu.ac.kr/data/cms/store/user/choij/SKNanoSkim/2024/MC/Skim/choij/Skim_TriLep_TTTT/tree_5.root",
+        "/pnfs/knu.ac.kr/data/cms/store/user/choij/SKNanoSkim/2024/MC/Skim/choij/Skim_TriLep_TTTT/tree_19.root",
+        "/pnfs/knu.ac.kr/data/cms/store/user/choij/SKNanoSkim/2024/MC/Skim/choij/Skim_TriLep_TTTT/tree_6.root",
+        "/pnfs/knu.ac.kr/data/cms/store/user/choij/SKNanoSkim/2024/MC/Skim/choij/Skim_TriLep_TTTT/tree_7.root",
+        "/pnfs/knu.ac.kr/data/cms/store/user/choij/SKNanoSkim/2024/MC/Skim/choij/Skim_TriLep_TTTT/tree_8.root",
+        "/pnfs/knu.ac.kr/data/cms/store/user/choij/SKNanoSkim/2024/MC/Skim/choij/Skim_TriLep_TTTT/tree_9.root",
+        "/pnfs/knu.ac.kr/data/cms/store/user/choij/SKNanoSkim/2024/MC/Skim/choij/Skim_TriLep_TTTT/tree_20.root",
+        "/pnfs/knu.ac.kr/data/cms/store/user/choij/SKNanoSkim/2024/MC/Skim/choij/Skim_TriLep_TTTT/tree_21.root",
+        "/pnfs/knu.ac.kr/data/cms/store/user/choij/SKNanoSkim/2024/MC/Skim/choij/Skim_TriLep_TTTT/tree_22.root",
+        "/pnfs/knu.ac.kr/data/cms/store/user/choij/SKNanoSkim/2024/MC/Skim/choij/Skim_TriLep_TTTT/tree_23.root",
+        "/pnfs/knu.ac.kr/data/cms/store/user/choij/SKNanoSkim/2024/MC/Skim/choij/Skim_TriLep_TTTT/tree_24.root"
+    ]
+}

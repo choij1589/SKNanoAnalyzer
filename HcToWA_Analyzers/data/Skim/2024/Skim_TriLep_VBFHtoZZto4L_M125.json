@@ -1,0 +1,12 @@
+{
+    "suffix": "TriLep",
+    "PD": "VBFHtoZZto4L_M125",
+    "isMC": 1,
+    "name": "Skim_TriLep_VBFHtoZZto4L_M125",
+    "path": [
+        "/pnfs/knu.ac.kr/data/cms/store/user/choij/SKNanoSkim/2024/MC/Skim/choij/Skim_TriLep_VBFHtoZZto4L_M125/tree_0.root",
+        "/pnfs/knu.ac.kr/data/cms/store/user/choij/SKNanoSkim/2024/MC/Skim/choij/Skim_TriLep_VBFHtoZZto4L_M125/tree_1.root",
+        "/pnfs/knu.ac.kr/data/cms/store/user/choij/SKNanoSkim/2024/MC/Skim/choij/Skim_TriLep_VBFHtoZZto4L_M125/tree_2.root",
+        "/pnfs/knu.ac.kr/data/cms/store/user/choij/SKNanoSkim/2024/MC/Skim/choij/Skim_TriLep_VBFHtoZZto4L_M125/tree_3.root"
+    ]
+}

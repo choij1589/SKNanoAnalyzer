@@ -62,3 +62,24 @@ final_job = {
     'should_transfer_files': "YES",
     'when_to_transfer_output': "ON_EXIT_OR_EVICT"
 }
+
+# Container-less mode: a defined-but-empty SingularityImage makes sites that set
+# SINGULARITY_IMAGE_EXPR = SingularityImage (e.g. KNU) try to start a container
+# from "" and vacate the job ("Singularity test failed"). Leave it out instead.
+if not SINGULARITY_IMAGE:
+    for _job in (main_job, hadd_job, partial_merge_job):
+        _job.pop('+singularityimage', None)
+
+# Inputs read through a grid protocol (see SKNANO_INPUT_URL_MAP in
+# python/sample_paths.py) need the submitter's proxy on the worker.
+if 'root://' in os.environ.get('SKNANO_INPUT_URL_MAP', ''):
+    main_job['use_x509userproxy'] = 'true'
+
+# Local patch (KNU, 2026-11-25): outputs under /pnfs are staged out over xrootd
+# (scripts/sknano_stageout.sh) by the analyzer, merge, move and skim
+# post-processing jobs, which all need the proxy.
+_stageout_prefix = os.environ.get('SKNANO_STAGEOUT_PREFIX', '/pnfs/knu.ac.kr/data/cms/')
+if any(os.environ.get(k, '').startswith(_stageout_prefix)
+       for k in ('SKNANO_OUTPUT', 'SKNANO_RUN3_NANOAODPATH', 'SKNANO_RUN2_NANOAODPATH')):
+    for _job in (main_job, hadd_job, partial_merge_job):
+        _job['use_x509userproxy'] = 'true'

@@ -43,7 +43,7 @@ if str(REPO_ROOT) not in sys.path:
     sys.path.insert(0, str(REPO_ROOT))
 
 from templates.job_dict import main_job, hadd_job, partial_merge_job, final_job
-from python.sample_paths import resolve_sample_paths
+from python.sample_paths import resolve_sample_paths, input_url
 from python.friend_config import friends_for, pair_friends
 from python.dag_edges import RaggedGrouper, group_sizes
 from python.telegram_reporter import send_telegram_message, submission_message
@@ -241,7 +241,9 @@ def getSkimmingOutBaseAndSuffix(era, sample, AnalyzerName, userflags=None):
     userflags = userflags or []
     suffix_tag = f"_{'_'.join(userflags)}" if len(userflags) > 0 else ""
     skim_suffix = f"{AnalyzerName.replace('Skim_','')}{suffix_tag}"
-    suffix = f"Temp_Skim_{skim_suffix}_{sample if isMC else sample.replace(f'_{period}','')}"
+    # Local patch (KNU, 2026-11-25): written directly into the final Skim_ directory
+    # (stage-out to /pnfs; no Temp_ directory renamed on dCache).
+    suffix = f"Skim_{skim_suffix}_{sample if isMC else sample.replace(f'_{period}','')}"
     if Run[era] == 2:
         out_base = os.path.join(SKNANO_RUN2_NANOAODPATH ,era,'MC' if isMC else 'DATA','Skim',os.environ['USER'],suffix,'' if isMC else f'Period{period}', 'tree.root') if SKIMMING_MODE else 'output/hists.root'
     elif Run[era] == 3:
@@ -892,6 +894,11 @@ def jobProducer(era, sample, argparse, masterJobDirectory, userflags, isample, t
     else:
         os.makedirs(os.path.join(working_dir,"output"))
         out_base = os.path.join(working_dir,"output","hists.root")
+        # Local patch (KNU, 2026-11-25): with --no-hadd each job stages its output out
+        # directly to the sample directory under SKNANO_OUTPUT (run.sh).
+        if getattr(argparse, 'no_hadd', False):
+            out_base = getFinalOutputPath(era, sample, argparse, userflags).replace('hists_*.root', 'hists.root')
+            os.makedirs(os.path.dirname(out_base), exist_ok=True)
     njobs = argparse.NJobs
     reduction = argparse.Reduction
     
@@ -991,8 +998,8 @@ def jobProducer(era, sample, argparse, masterJobDirectory, userflags, isample, t
             
             # Handle sample paths
             samplepaths_str = "\n".join([
-                f'    module.AddFile("{path}", {json.dumps(friends)})' if friends
-                else f'    module.AddFile("{path}")'
+                f'    module.AddFile("{input_url(path)}", {json.dumps(friends)})' if friends
+                else f'    module.AddFile("{input_url(path)}")'
                 for path, friends in samplePaths[i]])
             job_content = job_content.replace("[SAMPLEPATHS]", samplepaths_str)
 
@@ -1043,8 +1050,8 @@ def jobProducer(era, sample, argparse, masterJobDirectory, userflags, isample, t
 
             # Handle sample paths
             samplepaths_str = "\n".join([
-                f'\tmodule.AddFile("{path}", {{{", ".join(json.dumps(f) for f in friends)}}});' if friends
-                else f'\tmodule.AddFile("{path}");'
+                f'\tmodule.AddFile("{input_url(path)}", {{{", ".join(json.dumps(f) for f in friends)}}});' if friends
+                else f'\tmodule.AddFile("{input_url(path)}");'
                 for path, friends in samplePaths[i]])
             job_content = job_content.replace("[SAMPLEPATHS]", samplepaths_str)
 
@@ -1225,6 +1232,7 @@ def makeMoveJobs(working_dir,argparser,sample):
     with open(template_path, 'r') as f:
         move_content = f.read()
     move_content = move_content.replace("[WORKDIR]", working_dir)
+    move_content = move_content.replace("[SKNANO_HOME]", SKNANO_HOME)
     move_content = move_content.replace("[TARGETDIR]", target_dir)
     move_content = move_content.replace(
         "[PROVENANCE]",
@@ -1244,37 +1252,27 @@ def makeMoveJobs(working_dir,argparser,sample):
     return job_dict
 
 def makeSkimPostProcsJobs(working_dir,sample, argparser,era):
+    # Local patch (KNU, 2026-11-25): the skim jobs write into the final Skim_
+    # directory on /pnfs (stage-out), so this node only publishes the provenance
+    # and writes the skim metadata JSON.
     AnalyzerName = argparser.Analyzer
     userflags = getUserFlagsList(argparser.Userflags)
     skim_suffix = AnalyzerName.replace('Skim_','')
     if len(userflags) > 0:
         skim_suffix += f"_{'_'.join(userflags)}"
     isMC, period = isMCandGetPeriod(sample)
-    out_base, suffix = getSkimmingOutBaseAndSuffix(era, sample, AnalyzerName, userflags) 
+    out_base, suffix = getSkimmingOutBaseAndSuffix(era, sample, AnalyzerName, userflags)
     out_base = os.path.dirname(out_base)
     manifest_path = os.path.join(os.path.dirname(os.path.dirname(working_dir)), RUN_MANIFEST_NAME)
-    if isMC:
-        target_dir = os.path.join(os.path.dirname(out_base),out_base.split('/')[-1].replace('Temp_',''))
-        with open(os.path.join(working_dir,"postproc.sh"),'w') as f:
-            f.writelines("#!/bin/bash\n")
-            f.writelines(f"mv {out_base} {target_dir}\n")
-            f.writelines(f"cp {manifest_path} {os.path.join(target_dir, 'provenance.json')}\n")
-            f.writelines(f"cd $SKNANO_PYTHON\n")
-            f.writelines(f"python3 sampleManager.py --era {era} --makeSkimTreeInfo --skimTreeFolder {os.path.dirname(out_base)} --skimTreeSuffix {skim_suffix} --skimTreeOrigPD {sample}\n")
-    else:
-        target_dir = os.path.join(os.path.dirname(os.path.dirname(out_base)),os.path.dirname(out_base).split("/")[-1].replace('Temp_',''))
-        if not os.path.exists(target_dir):
-            os.makedirs(target_dir)
-        with open(os.path.join(working_dir,"postproc.sh"),'w') as f:
-            f.writelines("#!/bin/bash\n")
-            f.writelines(f"mv {out_base} {target_dir}\n")
-            f.writelines(f"cp {manifest_path} {os.path.join(target_dir, 'provenance.json')}\n")
-            f.writelines(f"cd $SKNANO_PYTHON\n")
-            f.writelines(f"python3 sampleManager.py --era {era} --makeSkimTreeInfo --skimTreeFolder {os.path.dirname(target_dir)} --skimTreeSuffix {skim_suffix} --skimTreeOrigPD {sample}\n")
-            f.writelines(f"""if [ -z "$(ls -A {os.path.dirname(out_base)})" ]; then\n""")
-            f.writelines(f"\trmdir {os.path.dirname(out_base)}\n") 
-            f.writelines(f"fi")
-     
+    target_dir = out_base if isMC else os.path.dirname(out_base)
+    stageout = os.path.join(SKNANO_HOME, "scripts", "sknano_stageout.sh")
+    with open(os.path.join(working_dir,"postproc.sh"),'w') as f:
+        f.writelines("#!/bin/bash\n")
+        f.writelines("set -e\n")
+        f.writelines(f"{stageout} {manifest_path} {os.path.join(target_dir, 'provenance.json')}\n")
+        f.writelines(f"cd $SKNANO_PYTHON\n")
+        f.writelines(f"python3 sampleManager.py --era {era} --makeSkimTreeInfo --skimTreeFolder {os.path.dirname(target_dir)} --skimTreeSuffix {skim_suffix} --skimTreeOrigPD {sample}\n")
+
     job_dict = {}
     job_dict['executable'] = os.path.join(working_dir,"postproc.sh")
     job_dict['JobBatchName'] = f"PostProc_{working_dir.split('/')[-1]}_{working_dir.split('/')[-2]}"
@@ -1285,6 +1283,7 @@ def makeSkimPostProcsJobs(working_dir,sample, argparser,era):
     job_dict['error'] = os.path.join(working_dir,"postproc.err")
     job_dict['should_transfer_files'] = "YES"
     job_dict['when_to_transfer_output'] = "ON_EXIT"
+    job_dict['use_x509userproxy'] = 'true'  # Local patch (KNU): stage-out of provenance
 
     return job_dict
 

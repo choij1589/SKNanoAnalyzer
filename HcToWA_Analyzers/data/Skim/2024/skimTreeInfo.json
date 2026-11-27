@@ -1,0 +1,602 @@
+{
+    "Skim_TriLep_Muon1": {
+        "suffix": "TriLep",
+        "PD": "Muon1",
+        "isMC": 0,
+        "periods": [
+            "I_v2",
+            "I",
+            "H",
+            "G",
+            "F",
+            "E",
+            "D",
+            "C"
+        ]
+    },
+    "Skim_FakeRate_EGamma1": {
+        "suffix": "FakeRate",
+        "PD": "EGamma1",
+        "isMC": 0,
+        "periods": [
+            "I_v2",
+            "I",
+            "H",
+            "G",
+            "F",
+            "E",
+            "D",
+            "C"
+        ]
+    },
+    "Skim_TriLep_TTToHcToWAToMuMu-MHc130_MA125": {
+        "suffix": "TriLep",
+        "PD": "TTToHcToWAToMuMu-MHc130_MA125",
+        "isMC": 1
+    },
+    "Skim_TriLep_TTToHcToWAToMuMu-MHc130_MA120": {
+        "suffix": "TriLep",
+        "PD": "TTToHcToWAToMuMu-MHc130_MA120",
+        "isMC": 1
+    },
+    "Skim_TriLep_TTToHcToWAToMuMu-MHc130_MA115": {
+        "suffix": "TriLep",
+        "PD": "TTToHcToWAToMuMu-MHc130_MA115",
+        "isMC": 1
+    },
+    "Skim_TriLep_TTToHcToWAToMuMu-MHc130_MA110": {
+        "suffix": "TriLep",
+        "PD": "TTToHcToWAToMuMu-MHc130_MA110",
+        "isMC": 1
+    },
+    "Skim_TriLep_TTToHcToWAToMuMu-MHc130_MA105": {
+        "suffix": "TriLep",
+        "PD": "TTToHcToWAToMuMu-MHc130_MA105",
+        "isMC": 1
+    },
+    "Skim_TriLep_TTToHcToWAToMuMu-MHc130_MA100": {
+        "suffix": "TriLep",
+        "PD": "TTToHcToWAToMuMu-MHc130_MA100",
+        "isMC": 1
+    },
+    "Skim_TriLep_TTToHcToWAToMuMu-MHc130_MA95": {
+        "suffix": "TriLep",
+        "PD": "TTToHcToWAToMuMu-MHc130_MA95",
+        "isMC": 1
+    },
+    "Skim_TriLep_TTToHcToWAToMuMu-MHc130_MA90": {
+        "suffix": "TriLep",
+        "PD": "TTToHcToWAToMuMu-MHc130_MA90",
+        "isMC": 1
+    },
+    "Skim_TriLep_TTToHcToWAToMuMu-MHc130_MA85": {
+        "suffix": "TriLep",
+        "PD": "TTToHcToWAToMuMu-MHc130_MA85",
+        "isMC": 1
+    },
+    "Skim_TriLep_TTToHcToWAToMuMu-MHc130_MA80": {
+        "suffix": "TriLep",
+        "PD": "TTToHcToWAToMuMu-MHc130_MA80",
+        "isMC": 1
+    },
+    "Skim_TriLep_TTToHcToWAToMuMu-MHc130_MA75": {
+        "suffix": "TriLep",
+        "PD": "TTToHcToWAToMuMu-MHc130_MA75",
+        "isMC": 1
+    },
+    "Skim_TriLep_TTToHcToWAToMuMu-MHc130_MA70": {
+        "suffix": "TriLep",
+        "PD": "TTToHcToWAToMuMu-MHc130_MA70",
+        "isMC": 1
+    },
+    "Skim_TriLep_TTToHcToWAToMuMu-MHc130_MA65": {
+        "suffix": "TriLep",
+        "PD": "TTToHcToWAToMuMu-MHc130_MA65",
+        "isMC": 1
+    },
+    "Skim_TriLep_TTToHcToWAToMuMu-MHc130_MA60": {
+        "suffix": "TriLep",
+        "PD": "TTToHcToWAToMuMu-MHc130_MA60",
+        "isMC": 1
+    },
+    "Skim_TriLep_TTToHcToWAToMuMu-MHc130_MA55": {
+        "suffix": "TriLep",
+        "PD": "TTToHcToWAToMuMu-MHc130_MA55",
+        "isMC": 1
+    },
+    "Skim_TriLep_TTToHcToWAToMuMu-MHc130_MA50": {
+        "suffix": "TriLep",
+        "PD": "TTToHcToWAToMuMu-MHc130_MA50",
+        "isMC": 1
+    },
+    "Skim_TriLep_TTToHcToWAToMuMu-MHc130_MA45": {
+        "suffix": "TriLep",
+        "PD": "TTToHcToWAToMuMu-MHc130_MA45",
+        "isMC": 1
+    },
+    "Skim_TriLep_TTToHcToWAToMuMu-MHc130_MA40": {
+        "suffix": "TriLep",
+        "PD": "TTToHcToWAToMuMu-MHc130_MA40",
+        "isMC": 1
+    },
+    "Skim_TriLep_TTToHcToWAToMuMu-MHc130_MA35": {
+        "suffix": "TriLep",
+        "PD": "TTToHcToWAToMuMu-MHc130_MA35",
+        "isMC": 1
+    },
+    "Skim_TriLep_TTToHcToWAToMuMu-MHc130_MA30": {
+        "suffix": "TriLep",
+        "PD": "TTToHcToWAToMuMu-MHc130_MA30",
+        "isMC": 1
+    },
+    "Skim_TriLep_TTToHcToWAToMuMu-MHc130_MA25": {
+        "suffix": "TriLep",
+        "PD": "TTToHcToWAToMuMu-MHc130_MA25",
+        "isMC": 1
+    },
+    "Skim_TriLep_TTToHcToWAToMuMu-MHc130_MA20": {
+        "suffix": "TriLep",
+        "PD": "TTToHcToWAToMuMu-MHc130_MA20",
+        "isMC": 1
+    },
+    "Skim_TriLep_TTToHcToWAToMuMu-MHc130_MA15": {
+        "suffix": "TriLep",
+        "PD": "TTToHcToWAToMuMu-MHc130_MA15",
+        "isMC": 1
+    },
+    "Skim_FakeRate_QCD_PT1000toInf_bcToE": {
+        "suffix": "FakeRate",
+        "PD": "QCD_PT1000toInf_bcToE",
+        "isMC": 1
+    },
+    "Skim_TriLep_WZto3LNu_1J_amcatnloFXFX": {
+        "suffix": "TriLep",
+        "PD": "WZto3LNu_1J_amcatnloFXFX",
+        "isMC": 1
+    },
+    "Skim_FakeRate_QCD_PT1000toInf_EMEnriched": {
+        "suffix": "FakeRate",
+        "PD": "QCD_PT1000toInf_EMEnriched",
+        "isMC": 1
+    },
+    "Skim_TriLep_TTLJ_powheg": {
+        "suffix": "TriLep",
+        "PD": "TTLJ_powheg",
+        "isMC": 1
+    },
+    "Skim_FakeRate_QCD_PT1000toInf_MuEnriched": {
+        "suffix": "FakeRate",
+        "PD": "QCD_PT1000toInf_MuEnriched",
+        "isMC": 1
+    },
+    "Skim_TriLep_TTLL_powheg": {
+        "suffix": "TriLep",
+        "PD": "TTLL_powheg",
+        "isMC": 1
+    },
+    "Skim_FakeRate_QCD_PT800to1000_bcToE": {
+        "suffix": "FakeRate",
+        "PD": "QCD_PT800to1000_bcToE",
+        "isMC": 1
+    },
+    "Skim_TriLep_DYGto2LG_1J_MLL50_PTG600toInf": {
+        "suffix": "TriLep",
+        "PD": "DYGto2LG_1J_MLL50_PTG600toInf",
+        "isMC": 1
+    },
+    "Skim_FakeRate_QCD_PT800to1000_EMEnriched": {
+        "suffix": "FakeRate",
+        "PD": "QCD_PT800to1000_EMEnriched",
+        "isMC": 1
+    },
+    "Skim_TriLep_DYGto2LG_1J_MLL50_PTG400toInf": {
+        "suffix": "TriLep",
+        "PD": "DYGto2LG_1J_MLL50_PTG400toInf",
+        "isMC": 1
+    },
+    "Skim_TriLep_DYGto2LG_1J_MLL50_PTG200toInf": {
+        "suffix": "TriLep",
+        "PD": "DYGto2LG_1J_MLL50_PTG200toInf",
+        "isMC": 1
+    },
+    "Skim_FakeRate_QCD_PT800to1000_MuEnriched": {
+        "suffix": "FakeRate",
+        "PD": "QCD_PT800to1000_MuEnriched",
+        "isMC": 1
+    },
+    "Skim_FakeRate_QCD_PT600to800_bcToE": {
+        "suffix": "FakeRate",
+        "PD": "QCD_PT600to800_bcToE",
+        "isMC": 1
+    },
+    "Skim_TriLep_DYGto2LG_1J_MLL50_PTG100toInf": {
+        "suffix": "TriLep",
+        "PD": "DYGto2LG_1J_MLL50_PTG100toInf",
+        "isMC": 1
+    },
+    "Skim_FakeRate_QCD_PT600to800_EMEnriched": {
+        "suffix": "FakeRate",
+        "PD": "QCD_PT600to800_EMEnriched",
+        "isMC": 1
+    },
+    "Skim_TriLep_Muon0": {
+        "suffix": "TriLep",
+        "PD": "Muon0",
+        "isMC": 0,
+        "periods": [
+            "I_v2",
+            "I",
+            "H",
+            "G",
+            "F",
+            "E",
+            "D",
+            "C"
+        ]
+    },
+    "Skim_TriLep_DYGto2LG_1J_MLL50toInf": {
+        "suffix": "TriLep",
+        "PD": "DYGto2LG_1J_MLL50toInf",
+        "isMC": 1
+    },
+    "Skim_TriLep_DYGto2LG_1J_MLL4to50": {
+        "suffix": "TriLep",
+        "PD": "DYGto2LG_1J_MLL4to50",
+        "isMC": 1
+    },
+    "Skim_FakeRate_QCD_PT600to800_MuEnriched": {
+        "suffix": "FakeRate",
+        "PD": "QCD_PT600to800_MuEnriched",
+        "isMC": 1
+    },
+    "Skim_TriLep_TTG_1J_PTG200toInf": {
+        "suffix": "TriLep",
+        "PD": "TTG_1J_PTG200toInf",
+        "isMC": 1
+    },
+    "Skim_FakeRate_QCD_PT470to600_bcToE": {
+        "suffix": "FakeRate",
+        "PD": "QCD_PT470to600_bcToE",
+        "isMC": 1
+    },
+    "Skim_TriLep_TTG_1J_PTG100toInf": {
+        "suffix": "TriLep",
+        "PD": "TTG_1J_PTG100toInf",
+        "isMC": 1
+    },
+    "Skim_FakeRate_QCD_PT470to600_EMEnriched": {
+        "suffix": "FakeRate",
+        "PD": "QCD_PT470to600_EMEnriched",
+        "isMC": 1
+    },
+    "Skim_TriLep_TTG_1J": {
+        "suffix": "TriLep",
+        "PD": "TTG_1J",
+        "isMC": 1
+    },
+    "Skim_FakeRate_QCD_PT470to600_MuEnriched": {
+        "suffix": "FakeRate",
+        "PD": "QCD_PT470to600_MuEnriched",
+        "isMC": 1
+    },
+    "Skim_FakeRate_QCD_PT300to470_bcToE": {
+        "suffix": "FakeRate",
+        "PD": "QCD_PT300to470_bcToE",
+        "isMC": 1
+    },
+    "Skim_TriLep_DYto2Tau_2J_MLL10to50": {
+        "suffix": "TriLep",
+        "PD": "DYto2Tau_2J_MLL10to50",
+        "isMC": 1
+    },
+    "Skim_FakeRate_QCD_PT300to470_EMEnriched": {
+        "suffix": "FakeRate",
+        "PD": "QCD_PT300to470_EMEnriched",
+        "isMC": 1
+    },
+    "Skim_TriLep_DYto2Mu_2J_MLL10to50": {
+        "suffix": "TriLep",
+        "PD": "DYto2Mu_2J_MLL10to50",
+        "isMC": 1
+    },
+    "Skim_TriLep_DYto2E_2J_MLL10to50": {
+        "suffix": "TriLep",
+        "PD": "DYto2E_2J_MLL10to50",
+        "isMC": 1
+    },
+    "Skim_FakeRate_QCD_PT300to470_MuEnriched": {
+        "suffix": "FakeRate",
+        "PD": "QCD_PT300to470_MuEnriched",
+        "isMC": 1
+    },
+    "Skim_TriLep_MuonEG": {
+        "suffix": "TriLep",
+        "PD": "MuonEG",
+        "isMC": 0,
+        "periods": [
+            "I_v2",
+            "I",
+            "H",
+            "G",
+            "F",
+            "E",
+            "D",
+            "C"
+        ]
+    },
+    "Skim_TriLep_DYto2Tau_2J_MLL50toInf": {
+        "suffix": "TriLep",
+        "PD": "DYto2Tau_2J_MLL50toInf",
+        "isMC": 1
+    },
+    "Skim_FakeRate_QCD_PT170to300_bcToE": {
+        "suffix": "FakeRate",
+        "PD": "QCD_PT170to300_bcToE",
+        "isMC": 1
+    },
+    "Skim_TriLep_DYto2Mu_2J_MLL50toInf": {
+        "suffix": "TriLep",
+        "PD": "DYto2Mu_2J_MLL50toInf",
+        "isMC": 1
+    },
+    "Skim_FakeRate_QCD_PT170to300_EMEnriched": {
+        "suffix": "FakeRate",
+        "PD": "QCD_PT170to300_EMEnriched",
+        "isMC": 1
+    },
+    "Skim_TriLep_DYto2E_2J_MLL50toInf": {
+        "suffix": "TriLep",
+        "PD": "DYto2E_2J_MLL50toInf",
+        "isMC": 1
+    },
+    "Skim_FakeRate_QCD_PT170to300_MuEnriched": {
+        "suffix": "FakeRate",
+        "PD": "QCD_PT170to300_MuEnriched",
+        "isMC": 1
+    },
+    "Skim_FakeRate_QCD_PT120to170_bcToE": {
+        "suffix": "FakeRate",
+        "PD": "QCD_PT120to170_bcToE",
+        "isMC": 1
+    },
+    "Skim_TriLep_TTTT": {
+        "suffix": "TriLep",
+        "PD": "TTTT",
+        "isMC": 1
+    },
+    "Skim_TriLep_ZHtoNonbb_M125": {
+        "suffix": "TriLep",
+        "PD": "ZHtoNonbb_M125",
+        "isMC": 1
+    },
+    "Skim_FakeRate_QCD_PT120to170_EMEnriched": {
+        "suffix": "FakeRate",
+        "PD": "QCD_PT120to170_EMEnriched",
+        "isMC": 1
+    },
+    "Skim_TriLep_WminusHtoNonbb_M125": {
+        "suffix": "TriLep",
+        "PD": "WminusHtoNonbb_M125",
+        "isMC": 1
+    },
+    "Skim_FakeRate_QCD_PT120to170_MuEnriched": {
+        "suffix": "FakeRate",
+        "PD": "QCD_PT120to170_MuEnriched",
+        "isMC": 1
+    },
+    "Skim_FakeRate_QCD_PT80to120_bcToE": {
+        "suffix": "FakeRate",
+        "PD": "QCD_PT80to120_bcToE",
+        "isMC": 1
+    },
+    "Skim_TriLep_WplusHtoNonbb_M125": {
+        "suffix": "TriLep",
+        "PD": "WplusHtoNonbb_M125",
+        "isMC": 1
+    },
+    "Skim_FakeRate_QCD_PT80to120_EMEnriched": {
+        "suffix": "FakeRate",
+        "PD": "QCD_PT80to120_EMEnriched",
+        "isMC": 1
+    },
+    "Skim_TriLep_VBFHtoZZto4L_M125": {
+        "suffix": "TriLep",
+        "PD": "VBFHtoZZto4L_M125",
+        "isMC": 1
+    },
+    "Skim_FakeRate_QCD_PT80to120_MuEnriched": {
+        "suffix": "FakeRate",
+        "PD": "QCD_PT80to120_MuEnriched",
+        "isMC": 1
+    },
+    "Skim_TriLep_ggHtoZZto4L_M125": {
+        "suffix": "TriLep",
+        "PD": "ggHtoZZto4L_M125",
+        "isMC": 1
+    },
+    "Skim_TriLep_ZZZ": {
+        "suffix": "TriLep",
+        "PD": "ZZZ",
+        "isMC": 1
+    },
+    "Skim_FakeRate_QCD_PT50to80_bcToE": {
+        "suffix": "FakeRate",
+        "PD": "QCD_PT50to80_bcToE",
+        "isMC": 1
+    },
+    "Skim_FakeRate_QCD_PT50to80_EMEnriched": {
+        "suffix": "FakeRate",
+        "PD": "QCD_PT50to80_EMEnriched",
+        "isMC": 1
+    },
+    "Skim_TriLep_WZZ": {
+        "suffix": "TriLep",
+        "PD": "WZZ",
+        "isMC": 1
+    },
+    "Skim_FakeRate_QCD_PT50to80_MuEnriched": {
+        "suffix": "FakeRate",
+        "PD": "QCD_PT50to80_MuEnriched",
+        "isMC": 1
+    },
+    "Skim_TriLep_WWZ": {
+        "suffix": "TriLep",
+        "PD": "WWZ",
+        "isMC": 1
+    },
+    "Skim_FakeRate_EGamma0": {
+        "suffix": "FakeRate",
+        "PD": "EGamma0",
+        "isMC": 0,
+        "periods": [
+            "I_v2",
+            "I",
+            "H",
+            "G",
+            "F",
+            "E",
+            "D",
+            "C"
+        ]
+    },
+    "Skim_TriLep_WWW": {
+        "suffix": "TriLep",
+        "PD": "WWW",
+        "isMC": 1
+    },
+    "Skim_FakeRate_QCD_PT30to50_bcToE": {
+        "suffix": "FakeRate",
+        "PD": "QCD_PT30to50_bcToE",
+        "isMC": 1
+    },
+    "Skim_TriLep_tWZ_thadWlep": {
+        "suffix": "TriLep",
+        "PD": "tWZ_thadWlep",
+        "isMC": 1
+    },
+    "Skim_FakeRate_QCD_PT30to50_EMEnriched": {
+        "suffix": "FakeRate",
+        "PD": "QCD_PT30to50_EMEnriched",
+        "isMC": 1
+    },
+    "Skim_TriLep_tWZ_tlepWhad": {
+        "suffix": "TriLep",
+        "PD": "tWZ_tlepWhad",
+        "isMC": 1
+    },
+    "Skim_FakeRate_QCD_PT30to50_MuEnriched": {
+        "suffix": "FakeRate",
+        "PD": "QCD_PT30to50_MuEnriched",
+        "isMC": 1
+    },
+    "Skim_FakeRate_QCD_PT20to30_bcToE": {
+        "suffix": "FakeRate",
+        "PD": "QCD_PT20to30_bcToE",
+        "isMC": 1
+    },
+    "Skim_TriLep_tWZ_tlepWlep": {
+        "suffix": "TriLep",
+        "PD": "tWZ_tlepWlep",
+        "isMC": 1
+    },
+    "Skim_FakeRate_QCD_PT20to30_EMEnriched": {
+        "suffix": "FakeRate",
+        "PD": "QCD_PT20to30_EMEnriched",
+        "isMC": 1
+    },
+    "Skim_TriLep_tHW": {
+        "suffix": "TriLep",
+        "PD": "tHW",
+        "isMC": 1
+    },
+    "Skim_FakeRate_QCD_PT20to30_MuEnriched": {
+        "suffix": "FakeRate",
+        "PD": "QCD_PT20to30_MuEnriched",
+        "isMC": 1
+    },
+    "Skim_TriLep_tHq": {
+        "suffix": "TriLep",
+        "PD": "tHq",
+        "isMC": 1
+    },
+    "Skim_FakeRate_QCD_PT15to20_bcToE": {
+        "suffix": "FakeRate",
+        "PD": "QCD_PT15to20_bcToE",
+        "isMC": 1
+    },
+    "Skim_TriLep_tZq": {
+        "suffix": "TriLep",
+        "PD": "tZq",
+        "isMC": 1
+    },
+    "Skim_FakeRate_QCD_PT15to20_EMEnriched": {
+        "suffix": "FakeRate",
+        "PD": "QCD_PT15to20_EMEnriched",
+        "isMC": 1
+    },
+    "Skim_TriLep_ttHtoNonbb_M125": {
+        "suffix": "TriLep",
+        "PD": "ttHtoNonbb_M125",
+        "isMC": 1
+    },
+    "Skim_FakeRate_Muon1": {
+        "suffix": "FakeRate",
+        "PD": "Muon1",
+        "isMC": 0,
+        "periods": [
+            "I_v2",
+            "I",
+            "H",
+            "G",
+            "F",
+            "E",
+            "D",
+            "C"
+        ]
+    },
+    "Skim_TriLep_ttZtoLL_MLL4to50": {
+        "suffix": "TriLep",
+        "PD": "ttZtoLL_MLL4to50",
+        "isMC": 1
+    },
+    "Skim_FakeRate_QCD_PT15to20_MuEnriched": {
+        "suffix": "FakeRate",
+        "PD": "QCD_PT15to20_MuEnriched",
+        "isMC": 1
+    },
+    "Skim_TriLep_ttZtoLL_MLL50toInf": {
+        "suffix": "TriLep",
+        "PD": "ttZtoLL_MLL50toInf",
+        "isMC": 1
+    },
+    "Skim_TriLep_ttWtoLNu": {
+        "suffix": "TriLep",
+        "PD": "ttWtoLNu",
+        "isMC": 1
+    },
+    "Skim_TriLep_ZZto4L": {
+        "suffix": "TriLep",
+        "PD": "ZZto4L",
+        "isMC": 1
+    },
+    "Skim_TriLep_WZto3LNu": {
+        "suffix": "TriLep",
+        "PD": "WZto3LNu",
+        "isMC": 1
+    },
+    "Skim_FakeRate_Muon0": {
+        "suffix": "FakeRate",
+        "PD": "Muon0",
+        "isMC": 0,
+        "periods": [
+            "I_v2",
+            "I",
+            "H",
+            "G",
+            "F",
+            "E",
+            "D",
+            "C"
+        ]
+    }
+}

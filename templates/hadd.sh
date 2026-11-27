@@ -39,9 +39,15 @@ if (( ${#inputs[@]} == 0 )); then
   exit 1
 fi
 
+# Local patch (KNU, 2026-11-25): merge into the node's local disk, then stage
+# the result out to [TARGET] (scripts/sknano_stageout.sh).
+local_dir="${_CONDOR_SCRATCH_DIR:-$(mktemp -d)}/sknano_merge_out"
+mkdir -p "$local_dir"
+local_target="$local_dir/$(basename [TARGET])"
 python3 "[SKNANO_HOME]/scripts/sknano_merge.py" \
-  --output [TARGET] --mode [MERGE_MODE] [MODE_ARGS] \
+  --output "$local_target" --mode [MERGE_MODE] [MODE_ARGS] \
   --jobs [MERGE_JOBS] --cache-size [CACHE_SIZE] \
   --batch-cache-size [BATCH_CACHE_SIZE] [DELETE_FLAG] \
   "${inputs[@]}"
-cp [PROVENANCE] [TARGET_PROVENANCE]
+"[SKNANO_HOME]/scripts/sknano_stageout.sh" "$local_target" [TARGET]
+"[SKNANO_HOME]/scripts/sknano_stageout.sh" [PROVENANCE] [TARGET_PROVENANCE]

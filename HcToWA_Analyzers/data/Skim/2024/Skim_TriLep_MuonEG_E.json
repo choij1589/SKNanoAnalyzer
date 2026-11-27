@@ -1,0 +1,32 @@
+{
+    "suffix": "TriLep",
+    "PD": "MuonEG",
+    "isMC": 0,
+    "name": "Skim_TriLep_MuonEG",
+    "path": [
+        "/pnfs/knu.ac.kr/data/cms/store/user/choij/SKNanoSkim/2024/DATA/Skim/choij/Skim_TriLep_MuonEG/PeriodE/tree_10.root",
+        "/pnfs/knu.ac.kr/data/cms/store/user/choij/SKNanoSkim/2024/DATA/Skim/choij/Skim_TriLep_MuonEG/PeriodE/tree_11.root",
+        "/pnfs/knu.ac.kr/data/cms/store/user/choij/SKNanoSkim/2024/DATA/Skim/choij/Skim_TriLep_MuonEG/PeriodE/tree_12.root",
+        "/pnfs/knu.ac.kr/data/cms/store/user/choij/SKNanoSkim/2024/DATA/Skim/choij/Skim_TriLep_MuonEG/PeriodE/tree_13.root",
+        "/pnfs/knu.ac.kr/data/cms/store/user/choij/SKNanoSkim/2024/DATA/Skim/choij/Skim_TriLep_MuonEG/PeriodE/tree_0.root",
+        "/pnfs/knu.ac.kr/data/cms/store/user/choij/SKNanoSkim/2024/DATA/Skim/choij/Skim_TriLep_MuonEG/PeriodE/tree_14.root",
+        "/pnfs/knu.ac.kr/data/cms/store/user/choij/SKNanoSkim/2024/DATA/Skim/choij/Skim_TriLep_MuonEG/PeriodE/tree_1.root",
+        "/pnfs/knu.ac.kr/data/cms/store/user/choij/SKNanoSkim/2024/DATA/Skim/choij/Skim_TriLep_MuonEG/PeriodE/tree_15.root",
+        "/pnfs/knu.ac.kr/data/cms/store/user/choij/SKNanoSkim/2024/DATA/Skim/choij/Skim_TriLep_MuonEG/PeriodE/tree_2.root",
+        "/pnfs/knu.ac.kr/data/cms/store/user/choij/SKNanoSkim/2024/DATA/Skim/choij/Skim_TriLep_MuonEG/PeriodE/tree_16.root",
+        "/pnfs/knu.ac.kr/data/cms/store/user/choij/SKNanoSkim/2024/DATA/Skim/choij/Skim_TriLep_MuonEG/PeriodE/tree_3.root",
+        "/pnfs/knu.ac.kr/data/cms/store/user/choij/SKNanoSkim/2024/DATA/Skim/choij/Skim_TriLep_MuonEG/PeriodE/tree_17.root",
+        "/pnfs/knu.ac.kr/data/cms/store/user/choij/SKNanoSkim/2024/DATA/Skim/choij/Skim_TriLep_MuonEG/PeriodE/tree_4.root",
+        "/pnfs/knu.ac.kr/data/cms/store/user/choij/SKNanoSkim/2024/DATA/Skim/choij/Skim_TriLep_MuonEG/PeriodE/tree_18.root",
+        "/pnfs/knu.ac.kr/data/cms/store/user/choij/SKNanoSkim/2024/DATA/Skim/choij/Skim_TriLep_MuonEG/PeriodE/tree_5.root",
+        "/pnfs/knu.ac.kr/data/cms/store/user/choij/SKNanoSkim/2024/DATA/Skim/choij/Skim_TriLep_MuonEG/PeriodE/tree_19.root",
+        "/pnfs/knu.ac.kr/data/cms/store/user/choij/SKNanoSkim/2024/DATA/Skim/choij/Skim_TriLep_MuonEG/PeriodE/tree_6.root",
+        "/pnfs/knu.ac.kr/data/cms/store/user/choij/SKNanoSkim/2024/DATA/Skim/choij/Skim_TriLep_MuonEG/PeriodE/tree_7.root",
+        "/pnfs/knu.ac.kr/data/cms/store/user/choij/SKNanoSkim/2024/DATA/Skim/choij/Skim_TriLep_MuonEG/PeriodE/tree_8.root",
+        "/pnfs/knu.ac.kr/data/cms/store/user/choij/SKNanoSkim/2024/DATA/Skim/choij/Skim_TriLep_MuonEG/PeriodE/tree_9.root",
+        "/pnfs/knu.ac.kr/data/cms/store/user/choij/SKNanoSkim/2024/DATA/Skim/choij/Skim_TriLep_MuonEG/PeriodE/tree_20.root",
+        "/pnfs/knu.ac.kr/data/cms/store/user/choij/SKNanoSkim/2024/DATA/Skim/choij/Skim_TriLep_MuonEG/PeriodE/tree_21.root",
+        "/pnfs/knu.ac.kr/data/cms/store/user/choij/SKNanoSkim/2024/DATA/Skim/choij/Skim_TriLep_MuonEG/PeriodE/tree_22.root",
+        "/pnfs/knu.ac.kr/data/cms/store/user/choij/SKNanoSkim/2024/DATA/Skim/choij/Skim_TriLep_MuonEG/PeriodE/tree_23.root"
+    ]
+}

@@ -1,0 +1,15 @@
+{
+    "suffix": "TriLep",
+    "PD": "ttZtoLL_MLL4to50",
+    "isMC": 1,
+    "name": "Skim_TriLep_ttZtoLL_MLL4to50",
+    "path": [
+        "/pnfs/knu.ac.kr/data/cms/store/user/choij/SKNanoSkim/2024/MC/Skim/choij/Skim_TriLep_ttZtoLL_MLL4to50/tree_0.root",
+        "/pnfs/knu.ac.kr/data/cms/store/user/choij/SKNanoSkim/2024/MC/Skim/choij/Skim_TriLep_ttZtoLL_MLL4to50/tree_1.root",
+        "/pnfs/knu.ac.kr/data/cms/store/user/choij/SKNanoSkim/2024/MC/Skim/choij/Skim_TriLep_ttZtoLL_MLL4to50/tree_2.root",
+        "/pnfs/knu.ac.kr/data/cms/store/user/choij/SKNanoSkim/2024/MC/Skim/choij/Skim_TriLep_ttZtoLL_MLL4to50/tree_3.root",
+        "/pnfs/knu.ac.kr/data/cms/store/user/choij/SKNanoSkim/2024/MC/Skim/choij/Skim_TriLep_ttZtoLL_MLL4to50/tree_4.root",
+        "/pnfs/knu.ac.kr/data/cms/store/user/choij/SKNanoSkim/2024/MC/Skim/choij/Skim_TriLep_ttZtoLL_MLL4to50/tree_5.root",
+        "/pnfs/knu.ac.kr/data/cms/store/user/choij/SKNanoSkim/2024/MC/Skim/choij/Skim_TriLep_ttZtoLL_MLL4to50/tree_6.root"
+    ]
+}

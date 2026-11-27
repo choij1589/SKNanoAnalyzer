@@ -129,3 +129,32 @@ def resolve_sample_paths(sample_info: Mapping[str, Any],
     if not paths:
         raise ValueError(f"no ROOT files matched: {pattern}")
     return paths
+
+
+URL_MAP_ENV = "SKNANO_INPUT_URL_MAP"
+
+
+def input_url(path: str) -> str:
+    """Return the address a job should open for a resolved input file.
+
+    Inputs are resolved on the local filesystem (a production tree, or a view
+    of symlinks into it), but at some sites the worker nodes read the storage
+    much faster through a protocol than through its NFS mount (KNU: /pnfs over
+    NFS stalls under many concurrent readers, xrootd does not).
+    $SKNANO_INPUT_URL_MAP = "<local prefix>=<url prefix>[,...]" rewrites the
+    symlink-resolved path of every matching input, e.g.
+        /pnfs/knu.ac.kr/data/cms=root://cluster142.knu.ac.kr/
+    Unset, or a path under no listed prefix: the path is returned unchanged.
+    """
+    spec = os.environ.get(URL_MAP_ENV, "").strip()
+    if not spec:
+        return path
+    target = os.path.realpath(path)
+    for item in spec.split(","):
+        local, sep, url = item.partition("=")
+        if not sep or not local or not url:
+            raise ValueError(f"malformed {URL_MAP_ENV} entry '{item}'")
+        local = local.rstrip("/")
+        if target == local or target.startswith(local + "/"):
+            return url + target[len(local):]
+    return path
