@@ -246,6 +246,47 @@ void HcToWABase::BTagWeights(const std::vector<BTagJet> &jets, bool allVariation
 }
 
 // ---------------------------------------------------------------------------
+// b-tag efficiency histograms (PLAN_Signal S1). Bins of the old MeasJetTagEff.cc (BTV POG SF bins).
+namespace {
+const float kBTagEffEta[5] = {0.f, 0.8f, 1.6f, 2.1f, 2.5f};
+const float kBTagEffPt[10] = {20.f, 30.f, 50.f, 70.f, 100.f, 140.f, 200.f, 300.f, 600.f, 1000.f};
+constexpr float kBTagEffPtMax = 1000.f;
+} // namespace
+
+void HcToWABase::BookBTagEffHists() {
+    const std::string era = DataEra.Data();
+    const std::string tagger =
+        JetTagging::GetTaggerCorrectionLibStr(JetTagging::JetFlavTagger::ParT).Data();
+    const std::string wp =
+        JetTagging::GetTaggerCorrectionWPStr(JetTagging::JetFlavTaggerWP::Medium).Data();
+    const auto g = Hists();
+    const int flav[3] = {0, 4, 5};
+    for (int k = 0; k < 3; ++k) {
+        const std::string f = std::to_string(flav[k]);
+        btagEffDen_[k] = g.Book2D("tagging#b##era#" + era + "##flavor#" + f + "##systematic#central##den",
+                                  4, kBTagEffEta, 9, kBTagEffPt);
+        btagEffNum_[k] = g.Book2D("tagging#b##era#" + era + "##tagger#" + tagger + "##working_point#" + wp +
+                                      "##flavor#" + f + "##systematic#central##num",
+                                  4, kBTagEffEta, 9, kBTagEffPt);
+    }
+    cout << "[HcToWABase] b-tag efficiency histograms: era " << era << ", tagger " << tagger
+         << ", WP " << wp << " (" << bTagWP << ")" << endl;
+}
+
+void HcToWABase::FillBTagEffHists(const SelectedJetViewCollection &jets, float w) const {
+    for (std::size_t k = 0; k < jets.size(); ++k) {
+        const auto j = jets[k];
+        const int hf = static_cast<int>(j.HadronFlavour());
+        const int f = hf == 5 ? 2 : (hf == 4 ? 1 : 0);
+        const float absEta = std::fabs(j.Eta());
+        const float pt = j.Pt() < kBTagEffPtMax ? j.Pt() : kBTagEffPtMax - 1.f; // overflow in the last bin
+        btagEffDen_[f].Fill(absEta, pt, w);
+        if (j.GetTaggerResult(JetTagging::JetFlavTagger::ParT, JetTagging::JetFlavTaggerScoreType::B) > bTagWP)
+            btagEffNum_[f].Fill(absEta, pt, w);
+    }
+}
+
+// ---------------------------------------------------------------------------
 // Lepton ID scale factors (ChargedHiggsAnalysisV4 PLAN_LeptonID.md step 6).
 void HcToWABase::LoadIDScaleFactors() {
     if (!is2024)

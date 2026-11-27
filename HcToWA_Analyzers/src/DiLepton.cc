@@ -77,8 +77,11 @@ void DiLepton::initializeAnalyzer() {
     channels_[kEMU].enabled = HasFlag("RunEMu");
     channels_[kZEE].enabled = HasFlag("RunZEE");
     for (int ch = 0; ch < kNChannels; ++ch) channels_[ch].name = kChannelName[ch];
-    if (!channels_[kDIMU].enabled && !channels_[kEMU].enabled && !channels_[kZEE].enabled)
-        throw SKNano::ConfigError("[DiLepton] no channel flag (RunDiMu, RunEMu, RunZEE)");
+    measBTagEff_ = HasFlag("MeasBTagEff");
+    if (measBTagEff_ && IsDATA)
+        throw SKNano::ConfigError("[DiLepton] MeasBTagEff is for simulation only");
+    if (!channels_[kDIMU].enabled && !channels_[kEMU].enabled && !channels_[kZEE].enabled && !measBTagEff_)
+        throw SKNano::ConfigError("[DiLepton] no channel flag (RunDiMu, RunEMu, RunZEE) or MeasBTagEff");
     runSyst_ = HasFlag("RunSyst") && !IsDATA;
     runNoJetVeto_ = HasFlag("RunNoJetVeto");
     runIDCheck_ = HasFlag("RunIDCheck");
@@ -229,6 +232,7 @@ void DiLepton::initializeAnalyzer() {
     jetEtaPhiAfter_ = Hists("JetEtaPhi/PassedEventVeto_Run3").Book2D("eta_phi", 100, -5., 5., 64, -3.2, 3.2);
     for (int ch = 0; ch < kNChannels; ++ch)
         if (channels_[ch].enabled) BookChannel(ch);
+    if (measBTagEff_) BookBTagEffHists();
     if (runIDCheck_) {
         // Validation only: object-level ID pass counts (MiniAOD pT > 10 GeV).
         const auto g = Hists("IDCheck");
@@ -819,6 +823,7 @@ void DiLepton::executeEvent() {
     EvaluateMuonIDs(muons_, muBits_);
     EvaluateElectronIDs(electrons_, rho_, elBits_);
     cutflowAll_.Fill(3., w0);
+    if (measBTagEff_) FillBTagEff(ev, w0);
 
     trig_[kDIMU] = channels_[kDIMU].enabled &&
                    ev.PassTrigger(TString("HLT_Mu17_TrkIsoVVL_Mu8_TrkIsoVVL_DZ_Mass3p8"));
@@ -937,6 +942,31 @@ void DiLepton::executeEvent() {
             }
         }
     }
+}
+
+// ---------------------------------------------------------------------------
+// b-tag efficiency selection (PLAN_Signal S1 (a)): old MeasJetTagEff.cc on our objects. Tight
+// muons pT > 10 GeV, |eta| < 2.4; tight electrons pT > 15 GeV, |eta| < 2.5 (LepSel); the lepton
+// pT is the corrected one.
+void DiLepton::FillBTagEff(const Event &ev, float w0) {
+    LepSel lep;
+    BuildLeptons(EvtVar::Central, lep);
+    const bool atLeastEMu = lep.muTight.size() >= 1 && lep.elTight.size() == 1;
+    const bool atLeastDiMu = lep.muTight.size() >= 2 && lep.elTight.empty();
+    if (atLeastEMu) {
+        if (!ev.PassTrigger(RVec<TString>{"HLT_Mu23_TrkIsoVVL_Ele12_CaloIdL_TrackIdL_IsoVL_DZ",
+                                          "HLT_Mu8_TrkIsoVVL_Ele23_CaloIdL_TrackIdL_IsoVL_DZ"})) return;
+        const float ptm = muons_[lep.muTight[0]].Pt(), pte = electrons_[lep.elTight[0]].Pt();
+        if (!((ptm > 25.f && pte > 15.f) || (ptm > 10.f && pte > 25.f))) return;
+    } else if (atLeastDiMu) {
+        if (!ev.PassTrigger(TString("HLT_Mu17_TrkIsoVVL_Mu8_TrkIsoVVL_DZ_Mass3p8"))) return;
+        if (!(muons_[lep.muTight[0]].Pt() > 20.f && muons_[lep.muTight[1]].Pt() > 10.f)) return;
+    } else {
+        return;
+    }
+    const auto jets = BuildJets(EvtVar::Central, lep);
+    if (!(jets.size() >= 2)) return;
+    FillBTagEffHists(jets, w0 * myCorr->GetPUWeight(ev.nTrueInt(), V::nom));
 }
 
 // ---------------------------------------------------------------------------

@@ -3,7 +3,14 @@
 
 // Dilepton control regions for 2024 (port of the B2G-25-013 DiLepton.cc).
 // Flags: RunDiMu, RunEMu, RunZEE (Z->ee electron-energy check with proxy EGM
-// SFs, used nowhere else), RunSyst, RunNoJetVeto.
+// SFs, used nowhere else), RunSyst, RunNoJetVeto, MeasBTagEff.
+// MeasBTagEff (MC; ChargedHiggsAnalysisV4 PLAN_Signal S1 (a), selection of the old
+// MeasJetTagEff.cc): b-tag efficiency num/den histograms (HcToWABase::FillBTagEffHists, top level,
+// keys of scripts/makeTaggingEffJson.py) for the jets of events with >= 1 tight muon and exactly 1
+// tight electron (EMu paths; mu > 25 and e > 15 or mu > 10 and e > 25 GeV) or >= 2 tight muons and
+// no tight electron (DblMu path; 20 / 10 GeV), >= 2 jets (our jets: tight ID, pT > 20 GeV,
+// |eta| < 2.5, dR > 0.4 from the loose leptons); weight gen x norm x PU. Independent of the channel
+// flags (it may run alone).
 // Output: {DIMU,EMU,ZEE}/{lane}/..., {ALL,<CH>}/Central/cutflow,
 //         JetEtaPhi/{BeforeEventVeto_Run3,PassedEventVeto_Run3}/eta_phi.
 
@@ -148,6 +155,7 @@ private:
                         FactorValues &fv) const;
     float ZEETriggerSF(const std::vector<std::size_t> &el, MyCorrection::variation var) const;
     void FillIDCheck(float w0);
+    void FillBTagEff(const Event &ev, float w0);
 
     std::array<ChannelConf, kNChannels> channels_; //!
     std::vector<EvtVar> activeEvtVars_; //! union over channels, Central first
@@ -155,6 +163,7 @@ private:
     bool runSyst_ = false; //!
     bool runNoJetVeto_ = false; //!
     bool runIDCheck_ = false; //!
+    bool measBTagEff_ = false; //!
     Hist1DHandle idMu_, idEl_, idElMinCustom_, idElDEta_, idElDPhiSeed_, idElEcalIso_, idElHcalIso_, idElEcalIsoRel_, idElHcalIsoRel_; //!
     bool needJets_ = false; //!
     float lumi_ = -1.f; //!

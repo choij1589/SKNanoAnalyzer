@@ -84,6 +84,15 @@ protected:
     bool BTagWeightAvailable() const { return btagReady; }
     void LoadBTagCorrections();
 
+    // b-tag efficiency histograms (ChargedHiggsAnalysisV4 PLAN_Signal S1, method of the old
+    // MeasJetTagEff.cc): den / num (UParT Medium) per hadron flavour (0, 4, 5) in |eta|
+    // {0, 0.8, 1.6, 2.1, 2.5} x pT {20, 30, 50, 70, 100, 140, 200, 300, 600, 1000} GeV (overflow in
+    // the last pT bin), at the top level of the output with the keys of scripts/makeTaggingEffJson.py:
+    //   tagging#b##era#<era>##flavor#<F>##systematic#central##den
+    //   tagging#b##era#<era>##tagger#<tagger>##working_point#M##flavor#<F>##systematic#central##num
+    void BookBTagEffHists();
+    void FillBTagEffHists(const SelectedJetViewCollection &jets, float w) const;
+
     // Our lepton ID scale factors (tag and probe, 2024; ChargedHiggsAnalysisV4
     // LeptonID/python/makeSFJson.py): data/2024/LeptonID/{muon,electron}_ID_HcToWA.json,
     // looked up at the corrected pT (muons: signed eta; electrons: supercluster eta).
@@ -127,6 +136,7 @@ protected:
     std::array<correction::Correction::Ref, 2> trigLegEl_;  //! EMu Ele23, Ele12
     correction::Correction::Ref trigPair_;                  //!
     std::array<double, kNTrigSets> trigClosure_{};          //!
+    std::array<Hist2DHandle, 3> btagEffDen_, btagEffNum_;   //! flavour 0, 4, 5
 };
 
 #endif
