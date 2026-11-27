@@ -185,7 +185,30 @@ void HcToWABase::LoadBTagCorrections() {
     else snapshot = snapshots ? snapshots["default"].as<std::string>("latest") : "latest";
     const std::string sfPath = std::string(pogPath) + "/BTV/" + campaign + "/" +
                                snapshot + "/" + spec["name"].as<std::string>();
-    const std::string effPath = eraDir + "/" + effNode.as<std::string>();
+    // Efficiency map (method 1a): our 2024 map measured on TTLL (DiLepton MeasBTagEff,
+    // ChargedHiggsAnalysisV4 BTagEff/, user approval 2026-11-28) from data/2024/BTagEff/;
+    // flag PreBTagEff keeps the era-config map (BTV/btaggingEff.json) of the earlier productions.
+    std::string effPath = eraDir + "/" + effNode.as<std::string>();
+    if (!HasFlag("PreBTagEff")) {
+        if (!is2024)
+            throw SKNano::ConfigError("[HcToWABase] the HcToWA b-tag efficiency map exists only for 2024 "
+                                      "(flag PreBTagEff for the era-config map)");
+        const char *home = std::getenv("SKNANO_HOME");
+        if (!home) throw SKNano::ConfigError("[HcToWABase] SKNANO_HOME not set");
+        std::string found;
+        for (const char *sub : {"/analysis_modules/HcToWA_Analyzers", "/HcToWA_Analyzers"}) {
+            const std::string candidate = std::string(home) + sub + "/data/2024/BTagEff/btaggingEff_HcToWA.json";
+            if (FILE *fp = std::fopen(candidate.c_str(), "r")) {
+                std::fclose(fp);
+                found = candidate;
+                break;
+            }
+        }
+        if (found.empty())
+            throw SKNano::ConfigError("[HcToWABase] data/2024/BTagEff/btaggingEff_HcToWA.json not found under " +
+                                      std::string(home));
+        effPath = found;
+    }
 
     const std::string tagger =
         JetTagging::GetTaggerCorrectionLibStr(JetTagging::JetFlavTagger::ParT).Data();
