@@ -7,8 +7,9 @@
 // on the HcToWABase objects with the ClosFakeRate selection code. Central lane only (systematic
 // lanes only in the SR RNTuples, see SRTree).
 //
-// Channels (user flags, both allowed in one job): Run1E2Mu (e mu mu), Run3Mu (mu mu mu). Data:
-// MuonEG feeds e mu mu only, Muon0/1 mu mu mu only.
+// Channels (user flags, any combination in one job): Run1E2Mu (e mu mu), Run3Mu (mu mu mu), Run2E1Mu
+// (e e mu, the ttZ control region only; see below). Data: MuonEG feeds e mu mu and e e mu, Muon0/1
+// mu mu mu only.
 // Objects: loose (= veto) muons pT > 10 GeV, |eta| < 2.4; veto electrons loose pT > 10 GeV, loose
 //   electrons pT > 15 GeV, |eta| < 2.5; jets tight ID, pT > 20 GeV, |eta| < 2.5, dR > 0.4 from the
 //   veto leptons; b jets UParT Medium; MET = PUPPI with the jet, muon and electron propagation.
@@ -23,6 +24,21 @@
 //   ZFake >= 2 jets, 0 b jets, an OS pair on-Z (|m - 91.2| < 10 GeV)
 //   ZG    MET < 40 GeV, 0 b jets, all OS pairs off-Z, |m(3l) - 91.2| < 10 GeV
 //   WZ    MET > 40 GeV, 0 b jets, an OS pair on-Z
+//   (channels 1E2MU and 3MU)
+// ttZ control region (channel 2E1MU, region TTZ; AN-25-154 tab:RegionComparison_ttZ, old SKNano
+//   PromptAnalyzer.py Run2E1Mu / TTZ2E1Mu; 2026-11-28): a final validation region of the background
+//   model, orthogonal to the SR (e e mu). Exactly 1 loose muon and 2 veto electrons that are both loose
+//   with pT > 15 GeV (same objects as e mu mu); the EMu paths with (mu > 25 and e1 > 15 and e2 > 15) or
+//   ((e1 > 25 or e2 > 25) and mu > 10) GeV (raw pT, HcToWABase::PassEEMuPlateau); OS electrons with
+//   60 < m(ee) < 120 GeV (pT_corr four-vectors, as m(mumu) of e mu mu); TTZ = >= 2 jets, >= 1 b jet;
+//   no MET requirement. Not blinded (data Central filled, data tight events also fill the
+//   preselection cutflow bins). Histograms only: Central lane (+ DYGVeto for DY 2J), the data nonprompt
+//   lanes (the electron and the muon rates both apply), truth/; no SR or Train RNTuple, no event-loop
+//   lane, no BTagEffHists entry. MC weight as e mu mu (EMu trigger SF over the muon and both
+//   electrons). Histograms (2E1MU/TTZ/<lane>): trilep_mass, pair_mass = ZCand_mass = m(e+e-),
+//   muons_1_{pt,eta} and nonZLep_{pt,eta} = the muon, electrons_1/2_{pt,scEta} (by descending pT),
+//   jets_size, bjets_size, METv_pt, jets_1_{pt,eta}. Cutflow 2E1MU/cutflow: bins 0-4 as e mu mu
+//   (bin 3: OS electrons and the m(ee) window), region bin 5 + kTTZ = 9.
 // Lanes (directory <channel>/<region>/<lane>):
 //   MC, tight events: Central; DY 2J samples also DYGVeto (events with a generator photon in the
 //     DYGto2LG phase space removed: cross-check C1 (b)).
@@ -142,8 +158,8 @@ public:
     void initializeAnalyzer() override;
     void executeEvent() override;
 
-    enum Ch : int { k1E2Mu = 0, k3Mu, kNCh };
-    enum Region : int { kSR = 0, kZFake, kZG, kWZ, kNReg };
+    enum Ch : int { k1E2Mu = 0, k3Mu, k2E1Mu, kNCh };
+    enum Region : int { kSR = 0, kZFake, kZG, kWZ, kTTZ, kNReg };
     enum Lane : int {
         kCentral = 0, kDYGVeto, kNonprompt, kNonpromptUp, kNonpromptDown,
         kNonpromptMuUp, kNonpromptMuDown, kNonpromptElUp, kNonpromptElDown, kNLane
@@ -215,6 +231,9 @@ private:
         AnalyzerCore::RNTupleHandle handle;
     };
 
+    bool RunCh(int ch) const { return ch == k1E2Mu ? run1E2Mu_ : (ch == k3Mu ? run3Mu_ : run2E1Mu_); }
+    // region r exists in channel ch: TTZ in 2E1MU only, the others in 1E2MU and 3MU
+    static bool InChannel(int ch, int r) { return (ch == k2E1Mu) == (r == kTTZ); }
     bool PassLeptonPreCheck() const;
     bool SelectLane(EvtVar v, const Event &ev, float w0, Cand &c);
     void ProcessCentral(const Event &ev, float w0, const Cand &c);
@@ -234,7 +253,7 @@ private:
     float LeadingLHEPhotonPt();
     bool GenPhotonInDYGPhaseSpace();
 
-    bool run1E2Mu_ = false, run3Mu_ = false; //!
+    bool run1E2Mu_ = false, run3Mu_ = false, run2E1Mu_ = false; //!
     bool srTree_ = false, runSyst_ = false, btagEffHists_ = false, isSignal_ = false; //!
     bool trainTree_ = false; //!
     bool quantObj_ = false;  //!

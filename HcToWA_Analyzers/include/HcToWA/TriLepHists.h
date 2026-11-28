@@ -3,8 +3,9 @@
 
 // Trilepton histogram set shared by TriLepton and ClosFakeRate (B2G-25-013 PromptAnalyzer /
 // ClosFakeRate names and binnings): one definition per variable; each analyzer books the variables it
-// fills (TriLepton: all, ClosFakeRate: a subset). Vals carries the values of one event; a variable with
-// has[k] = false is not filled.
+// fills (TriLepton: all but electrons_2_* in e mu mu / mu mu mu, a subset in e e mu; ClosFakeRate: a
+// subset). Vals carries the values of one event; a variable with has[k] = false is not filled.
+// electrons_2_{pt,scEta} (2026-11-28): second electron of the e e mu ttZ CR (TriLepton 2E1MU).
 
 #include <AnalyzerFramework/AnalyzerCore.h>
 
@@ -13,12 +14,14 @@
 #include <initializer_list>
 #include <iterator>
 #include <string>
+#include <vector>
 
 namespace HcToWATriLep {
 
 enum Var : int {
     kM3l = 0, kPairMass, kPairLowM, kPairHighM, kMu1Pt, kMu2Pt, kMu3Pt, kMu1Eta, kMu2Eta,
-    kMu3Eta, kElPt, kElScEta, kNJets, kNBJets, kMET, kZMass, kNonZPt, kNonZEta, kJet1Pt, kJet1Eta, kNVar
+    kMu3Eta, kElPt, kElScEta, kNJets, kNBJets, kMET, kZMass, kNonZPt, kNonZEta, kJet1Pt, kJet1Eta,
+    kEl2Pt, kEl2ScEta, kNVar
 };
 
 struct Def {
@@ -38,7 +41,8 @@ inline const Def &Definition(int k) {
         {"jets_size", 15, 0., 15.},           {"bjets_size", 10, 0., 10.},
         {"METv_pt", 60, 0., 300.},            {"ZCand_mass", 200, 0., 200.},
         {"nonZLep_pt", 60, 0., 300.},         {"nonZLep_eta", 50, -2.5, 2.5},
-        {"jets_1_pt", 60, 0., 300.},          {"jets_1_eta", 50, -2.5, 2.5}};
+        {"jets_1_pt", 60, 0., 300.},          {"jets_1_eta", 50, -2.5, 2.5},
+        {"electrons_2_pt", 60, 0., 300.},     {"electrons_2_scEta", 50, -2.5, 2.5}};
     return kDefs[k];
 }
 
@@ -58,6 +62,12 @@ struct Vals {
 struct VarHists {
     std::array<Hist1DHandle, kNVar> h;
     void Book(const AnalyzerCore::HistogramGroup &g, std::initializer_list<int> vars) {
+        for (const int k : vars) {
+            const Def &d = Definition(k);
+            h[k] = g.Book1D(d.name, d.bins, d.lo, d.hi);
+        }
+    }
+    void Book(const AnalyzerCore::HistogramGroup &g, const std::vector<int> &vars) {
         for (const int k : vars) {
             const Def &d = Definition(k);
             h[k] = g.Book1D(d.name, d.bins, d.lo, d.hi);

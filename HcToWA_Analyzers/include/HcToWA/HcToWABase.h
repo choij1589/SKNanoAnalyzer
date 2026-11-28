@@ -83,10 +83,14 @@ public:
 
     // Trigger paths and offline plateaus of the analysis (B2G-25-013): e mu = Mu23_Ele12_DZ OR
     // Mu8_Ele23_DZ with (mu > 25 and e > 15) or (mu > 10 and e > 25) GeV; mu mu = Mu17_Mu8_DZ_Mass3p8
-    // with 20 / 10 GeV.
+    // with 20 / 10 GeV. e e mu (ttZ CR of AN-25-154, the same e mu paths): (mu > 25 and e1 > 15 and
+    // e2 > 15) or ((e1 > 25 or e2 > 25) and mu > 10) GeV.
     static const RVec<TString> &EMuPaths();
     static const TString &DblMuPath();
     static bool PassEMuPlateau(float ptMu, float ptEl) { return (ptMu > 25.f && ptEl > 15.f) || (ptMu > 10.f && ptEl > 25.f); }
+    static bool PassEEMuPlateau(float ptMu, float ptEl1, float ptEl2) {
+        return (ptMu > 25.f && ptEl1 > 15.f && ptEl2 > 15.f) || ((ptEl1 > 25.f || ptEl2 > 25.f) && ptMu > 10.f);
+    }
     static bool PassDblMuPlateau(float pt1, float pt2) { return pt1 > 20.f && pt2 > 10.f; }
 
     // pT_corr = pT (1 + max(0, miniIso - 0.1)) of the fake-factor method (= pT for tight leptons)
@@ -210,6 +214,7 @@ protected:
     // leptons), enumerating the 3^N leg states, times the pairwise filter:
     //   DblMu: one muon passes Mu17 and a different one Mu8; x DZ (= DZ_Mass3p8)
     //   EMu:   (muon Mu23 and electron Ele12) or (muon Mu8 and electron Ele23); x DZ
+    //          (any number of muons / electrons: e mu mu and e e mu use the same set)
     // SF = eff_data / eff_MC. var 1 (up): all data efficiencies up and MC down, var 2 the
     // opposite (one nuisance per path set, T3); the relative shift |SF_var / SF - 1| is applied
     // symmetrically (SF (1 +- shift)). No MC closure term (LOG_Trigger). Opt-in:
