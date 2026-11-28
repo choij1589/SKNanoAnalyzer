@@ -68,11 +68,42 @@
 //     A -> mu mu pair, 2 higher-mass pair, 0 neither; 1E2MU: 1 matched, 0 not; dR < 0.1 to the A
 //     daughters); Central only: w_scale, w_pdf, w_ps (std::vector<float>: LHEScaleWeight,
 //     LHEPdfWeight, PSWeight as stored).
+//     Object fields (2026-11-28, ChargedHiggsAnalysisV4 docs/PLAN_ParticleNet.md P1; every SR lane
+//     incl. the object variations and data Nonprompt, and Train_<CH>), all of the lane:
+//       leptons, always 3 entries, muons first in the selection order (descending lane pT before the
+//       pT_corr scaling), then the electron (1E2MU: [mu, mu, e]; 3MU: [mu, mu, mu]):
+//         lep_pt, lep_eta, lep_phi, lep_mass (std::vector<float>; pt = the analysis pT_corr of the
+//         lane, = lane pT for tight leptons, the four-vectors of mass1/mass2; electron mass 0 as in
+//         the analysis), lep_charge (std::vector<int>), lep_isMuon, lep_isTight (std::vector<bool>);
+//       jets, all jets of the analysis selection with the lane JES/JER, sorted by descending lane pT
+//         (nJets entries): jet_pt, jet_eta, jet_phi, jet_mass (std::vector<float>), jet_isBtagged
+//         (std::vector<bool>, UParT Medium as nBJets; no score);
+//       MET_pt, MET_phi (float): PUPPI with the lane propagation (MET_pt = the histogram METv_pt).
+//     A candidate: mass1/mass2 are already both OS mu mu pair masses (3MU lower / higher); the
+//     template pairing is applied offline per hypothesis (mass2 iff mH+ >= 100 and mA >= 60 GeV,
+//     else mass1; 1E2MU mass1).
+//   TrainTree (MC only, ConfigError on data; PLAN_ParticleNet P1, 2026-11-28): RNTuple Train_<CH>,
+//     Central lane, for the ParticleNet training. Selection = the SR selection (filters, exact loose
+//     lepton counts, trigger and plateau, OS / |sum q| = 1, m(OS) > 12 GeV, >= 2 jets) except: the
+//     leptons only need the loose ID (any number tight), no N_b requirement, and the conversion
+//     sample filter (C2) is not applied (category stored; passSR includes it). Photon-pT stitching
+//     is applied. No Z window, both charge signs. Fields: mass1, mass2, pT1, pT2, nJets, nBJets, run,
+//     lumi, event, the object fields above, and
+//       nTight (int), allTight (bool), passSR (bool: the event is in SR_<CH>_Central, i.e. all
+//         tight, conversion filter passed, N_b >= 1),
+//       weight_genpu (float) = MCweight (sign x xsec / sum of signs) x lumi x PU (nominal) only: no
+//         lepton, trigger or b-tag SFs (user decision),
+//       weight_fake (float) = -prod(-f / (1 - f)) over the loose-not-tight leptons with the Central
+//         2024 rates of the data Nonprompt lane (fakerate_HcToWA.json, f at |eta| (electron |eta_SC|)
+//         and pT_corr); 1 for all-tight events (not the -1 of the empty product),
+//       category (int, truth event category as truth/event_category), lep_genType
+//         (std::vector<int>, GenLeptonType per lepton, lepton order), signal: matchedPair.
 //   RunSyst: the event-loop lanes and the weight fields of SRTree (no extra histogram lanes).
 //   BTagEffHists: b-tag efficiency num/den histograms (HcToWABase::FillBTagEffHists, top level) for the
 //     jets of the tight MC events after the lepton selection and the conversion filter, weight
 //     gen x norm x PU (PLAN_Signal S1 (b), cross-check of DiLepton MeasBTagEff).
-// With the flags off the histogram output is unchanged.
+// With the flags off the histogram output is unchanged; SRTree object fields and TrainTree
+// (2026-11-28) leave the histograms unchanged.
 
 #include <HcToWA/GenLeptonType.h>
 #include <HcToWA/HcToWABase.h>
@@ -144,8 +175,13 @@ private:
         SelectedJetViewCollection sj;
         std::vector<bool> tagged;
         int nJ = 0, nB = 0;
+        float metPt = 0.f, metPhi = 0.f;   // lane MET
+        bool passConv = true;              // conversion sample filter (C2)
+        bool passTrain = false;            // TrainTree selection (Central lane)
+        bool anyReg = false;               // in a histogram region
         std::array<bool, kNReg> inReg{};
     };
+    struct LNT { bool muon; float absEta; float ptcorr; }; // loose-not-tight lepton of the fake weight
     // SR RNTuple row (fields bound to these members).
     static constexpr int kMaxWFields = 32;
     struct TreeVals {
@@ -154,6 +190,18 @@ private:
         std::uint64_t event = 0;
         std::array<float, kMaxWFields> wVar{};
         std::vector<float> wScale, wPdf, wPs;
+        // object fields (lepton order: muons, then the electron; jets by descending lane pT)
+        std::vector<float> lepPt, lepEta, lepPhi, lepMass;
+        std::vector<int> lepCharge;
+        std::vector<bool> lepIsMuon, lepIsTight;
+        std::vector<float> jetPt, jetEta, jetPhi, jetMass;
+        std::vector<bool> jetIsB;
+        float metPt = 0.f, metPhi = 0.f;
+        // Train_<CH> only
+        int nTight = 0, category = 0;
+        bool allTight = false, passSR = false;
+        float wGenPU = 0.f, wFake = 0.f;
+        std::vector<int> lepGenType;
     };
     struct WField {
         std::string name; // weight_<Syst>_{Up,Down}
@@ -170,9 +218,13 @@ private:
     void ProcessCentral(const Event &ev, float w0, const Cand &c);
     float MCWeight(const Event &ev, float w0, const Cand &c, bool allVar,
                    std::array<std::array<float, kNBTagLanes>, kNWFactors> &fv) const;
-    float LaneMET(EvtVar v, const Event &ev) const;
+    void LaneMET(EvtVar v, const Event &ev, float &pt, float &phi) const;
     void BookTrees();
+    void BookTrainTrees();
+    void BindObjectFields(AnalyzerCore::RNTupleHandle &h);
     void SetTreeBase(const Cand &c);
+    void FillTrain(const Event &ev, float w0, const Cand &c);
+    void LooseNotTight(const Cand &c, std::vector<LNT> &lnt) const;
     void FindGenAMuons();
     int MatchedPair(const Cand &c) const;
     void Book(VarHists &vh, const std::string &dir);
@@ -183,11 +235,13 @@ private:
 
     bool run1E2Mu_ = false, run3Mu_ = false; //!
     bool srTree_ = false, runSyst_ = false, btagEffHists_ = false, isSignal_ = false; //!
+    bool trainTree_ = false; //!
     bool dygPhase_ = false; //! current event in the DYG generator phase space
     std::unique_ptr<SystematicHelper> systHelper_; //!
     std::vector<EvtVar> activeEvtVars_;            //! Central first
     std::array<std::vector<TreeLane>, kNCh> treeLanes_; //! [0] = Central (MC) / Nonprompt (data)
     std::array<std::vector<WField>, kNCh> wFields_;     //! MC Central weight fields
+    std::array<AnalyzerCore::RNTupleHandle, kNCh> trainTrees_; //! Train_<CH> (TrainTree)
     TreeVals tv_;                                       //!
     Cand cand_;                                         //!
     std::vector<int> genAMu_;                           //! generator muons from A (signal)
