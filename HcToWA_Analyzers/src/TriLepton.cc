@@ -203,7 +203,7 @@ void TriLepton::BookTrees() {
             // nonprompt sideband only: the tight SR data stay blinded
             TreeLane l;
             l.name = "Nonprompt";
-            l.handle = BookAnalysisRNTuple(prefix + l.name, RNTupleOutputProfile::Sparse);
+            l.handle = BookRNTuple(prefix + l.name, RNTupleOutputProfile::Sparse);
             bindBase(l.handle);
             for (int k = 0; k < kNNonpromptLanes - 1; ++k) l.handle.Field(kNonpromptField[k], tv_.wVar[k]);
             lanes.push_back(std::move(l));
@@ -232,7 +232,7 @@ void TriLepton::BookTrees() {
             throw SKNano::LogicError("[TriLepton] too many weight fields");
         TreeLane central;
         central.name = "Central";
-        central.handle = BookAnalysisRNTuple(prefix + central.name, RNTupleOutputProfile::Sparse);
+        central.handle = BookRNTuple(prefix + central.name, RNTupleOutputProfile::Sparse);
         bindBase(central.handle);
         for (std::size_t k = 0; k < wf.size(); ++k) central.handle.Field(wf[k].name, tv_.wVar[k]);
         if (isSignal_) {
@@ -244,7 +244,7 @@ void TriLepton::BookTrees() {
             TreeLane l;
             l.var = el.first;
             l.name = el.second;
-            l.handle = BookAnalysisRNTuple(prefix + l.name, RNTupleOutputProfile::Sparse);
+            l.handle = BookRNTuple(prefix + l.name, RNTupleOutputProfile::Sparse);
             bindBase(l.handle);
             if (isSignal_) l.handle.Field("matchedPair", tv_.matchedPair);
             lanes.push_back(std::move(l));
@@ -294,7 +294,7 @@ void TriLepton::BookTrainTrees() {
         if ((ch == k1E2Mu && !run1E2Mu_) || (ch == k3Mu && !run3Mu_)) continue;
         const std::string name = std::string("Train_") + kChName[ch];
         auto &h = trainTrees_[ch];
-        h = BookAnalysisRNTuple(name, RNTupleOutputProfile::Sparse);
+        h = BookRNTuple(name, RNTupleOutputProfile::Sparse);
         h.Field("mass1", tv_.mass1).Field("mass2", tv_.mass2).Field("pT1", tv_.pT1).Field("pT2", tv_.pT2)
             .Field("nJets", tv_.nJets).Field("nBJets", tv_.nBJets).Field("run", tv_.run).Field("lumi", tv_.lumi)
             .Field("event", tv_.event);

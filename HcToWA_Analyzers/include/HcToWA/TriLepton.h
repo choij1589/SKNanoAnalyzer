@@ -113,8 +113,7 @@
 // With the flags off the histogram output is unchanged; SRTree object fields and TrainTree
 // (2026-11-28) leave the histograms unchanged.
 // Efficiency (ChargedHiggsAnalysisV4 docs/PLAN_Optimization.md, 2026-11-28): the SR_* / Train_* RNTuples
-// use the Sparse output profile (4 MB clusters instead of 64 MB: memory) and ZSTD level 5
-// (HcToWABase::BookAnalysisRNTuple; the framework default is LZ4-1); a lepton-count pre-check
+// use the Sparse output profile (4 MB clusters instead of 64 MB: memory); a lepton-count pre-check
 // (loose ID, |eta|, largest lane pT) runs before the event filters and the lanes (PassLeptonPreCheck).
 // Per event (values unchanged): trigger decisions, truth types per lepton (the event-loop lanes use
 // the truth only for the conversion filter: skipped there for other samples), JetID seed, lepton /

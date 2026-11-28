@@ -24,7 +24,7 @@
 // - MC: gen matching to prompt status-1 muons (dR < 0.2, smallest relative
 //   pT difference, each gen muon used once), genWeight, PU weight, and
 //   weight = genWeight * PUweight * sumSign / sumW (normalised to <|w|> ~ 1).
-// Output: RNTuple "muon/Events" (key muon_Events; ZSTD-5), histograms TnP/*.
+// Output: RNTuple "muon/Events" (key muon_Events), histograms TnP/*.
 
 #include <HcToWA/HcToWABase.h>
 #include <HcToWA/TnPCommon.h>

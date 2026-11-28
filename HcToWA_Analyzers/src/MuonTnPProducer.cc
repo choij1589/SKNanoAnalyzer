@@ -57,7 +57,7 @@ void MuonTnPProducer::initializeAnalyzer() {
     if (!IsDATA) wNorm_ = (sumW != 0.f) ? sumSign / sumW : 1.f;
     cout << "[MuonTnPProducer] weight normalisation sumSign/sumW = " << wNorm_ << endl;
 
-    out_ = BookAnalysisRNTuple("muon/Events"); // ZSTD-5 (PLAN_Optimization O2)
+    out_ = Output().Book("muon/Events");
     auto &r = r_;
     HcToWATnP::BindEventFields(out_, r, !IsDATA);
     out_.Field("tag_IsoMu24", r.tag_IsoMu24).Field("tag_isTight", r.tag_isTight)

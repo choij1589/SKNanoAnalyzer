@@ -60,7 +60,7 @@ void ElectronTnPProducer::initializeAnalyzer() {
     if (!IsDATA) wNorm_ = (sumW != 0.f) ? sumSign / sumW : 1.f;
     cout << "[ElectronTnPProducer] weight normalisation sumSign/sumW = " << wNorm_ << endl;
 
-    out_ = BookAnalysisRNTuple("electron/Events"); // ZSTD-5 (PLAN_Optimization O2)
+    out_ = Output().Book("electron/Events");
     auto &r = r_;
     HcToWATnP::BindEventFields(out_, r, !IsDATA);
     out_.Field("tag_passEle32", r.tag_passEle32).Field("tag_passEle115", r.tag_passEle115)

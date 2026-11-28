@@ -46,12 +46,6 @@ public:
   };
   std::vector<Quantization> quantizedFields;
   AnalyzerCore::RNTupleOutputProfile profile;
-  // Level 1 keeps the fast LZ4 path; levels above 1 switch ROOT to LZ4HC,
-  // which showed up at ~2% of the event loop in perf for little size gain.
-  // RNTupleHandle::SetCompression overrides it per RNTuple (local patch).
-  ROOT::RCompressionSetting::EAlgorithm::EValues compressionAlgorithm =
-      ROOT::RCompressionSetting::EAlgorithm::kLZ4;
-  int compressionLevel = 1;
   unsigned int compressionThreads;
   std::uint64_t entries = 0;
 };
@@ -135,7 +129,9 @@ void ensureRNTupleWriter(RNTupleOutputState &state, const std::string &path,
   }
 
   ROOT::RNTupleWriteOptions options;
-  options.SetCompression(state.compressionAlgorithm, state.compressionLevel);
+  // Level 1 keeps the fast LZ4 path; levels above 1 switch ROOT to LZ4HC,
+  // which showed up at ~2% of the event loop in perf for little size gain.
+  options.SetCompression(ROOT::RCompressionSetting::EAlgorithm::kLZ4, 1);
   const std::size_t bufferSize =
       state.profile == AnalyzerCore::RNTupleOutputProfile::Fast
           ? 64U * 1024U * 1024U
@@ -297,13 +293,6 @@ AnalyzerCore::RNTupleHandle::SetQuantized(std::string_view name,
   RequireValid();
   owner_->MarkRNTupleFieldQuantized(ntupleName_, std::string(name), nBits,
                                     minValue, maxValue);
-  return *this;
-}
-
-AnalyzerCore::RNTupleHandle &AnalyzerCore::RNTupleHandle::SetCompression(
-    ROOT::RCompressionSetting::EAlgorithm::EValues algorithm, int level) {
-  RequireValid();
-  owner_->SetRNTupleCompression(ntupleName_, algorithm, level);
   return *this;
 }
 
@@ -473,26 +462,6 @@ void AnalyzerCore::MarkRNTupleFieldQuantized(const std::string &ntupleName,
                          }),
           q.end());
   q.push_back({fieldName, nBits, minValue, maxValue});
-}
-
-void AnalyzerCore::SetRNTupleCompression(
-    const std::string &ntupleName,
-    ROOT::RCompressionSetting::EAlgorithm::EValues algorithm, int level) {
-  auto output = rntupleOutputs_.find(ntupleName);
-  if (output == rntupleOutputs_.end())
-    throw SKNano::LogicError("[AnalyzerCore::RNTupleHandle] RNTuple " +
-                             ntupleName + " not found");
-  auto &state = *output->second;
-  if (state.writer)
-    throw SKNano::LogicError(
-        "[RNTupleHandle::SetCompression] cannot change the compression after "
-        "the first Fill for '" + ntupleName + "'");
-  if (level < 0 || level > 9)
-    throw SKNano::ConfigError(
-        "[RNTupleHandle::SetCompression] compression level out of range for '" +
-        ntupleName + "'");
-  state.compressionAlgorithm = algorithm;
-  state.compressionLevel = level;
 }
 
 std::uint64_t

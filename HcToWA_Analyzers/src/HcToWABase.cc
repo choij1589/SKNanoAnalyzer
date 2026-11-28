@@ -125,14 +125,6 @@ void HcToWABase::EvaluateElectronIDs(const ElectronViewCollection &electrons,
 }
 
 // ---------------------------------------------------------------------------
-AnalyzerCore::RNTupleHandle HcToWABase::BookAnalysisRNTuple(const std::string &name,
-                                                            RNTupleOutputProfile profile) {
-    auto h = BookRNTuple(name, profile);
-    h.SetCompression(ROOT::RCompressionSetting::EAlgorithm::kZSTD, 5);
-    return h;
-}
-
-// ---------------------------------------------------------------------------
 bool HcToWABase::PassEventFilters(const JetViewCollection &jets, const Event &ev) {
     if (!PassNoiseFilter(jets, ev)) return false;
     // JME Run 3 list, 2024: "use the stored flag" (data and simulation).
