@@ -434,7 +434,7 @@ void DiLepton::BuildLeptons(EvtVar v, LepSel &out) const {
 
 SelectedJetViewCollection DiLepton::BuildJets(EvtVar v, const LepSel &lep) const {
     const V jes = JesVar(v), jer = JerVar(v);
-    auto idx = SelectJetIndices(jets_, JetView::JetID::TIGHT, 20.f, 2.5f, jes, jer);
+    auto idx = SelectJetIndices(jets_, TightJetSeed(jets_), JetView::JetID::NOCUT, 20.f, 2.5f, jes, jer);
     idx = RemoveOverlapIndices(jets_, idx, electrons_, lep.elLoose, 0.4f);
     idx = RemoveOverlapIndices(jets_, idx, muons_, lep.muLoose, 0.4f);
     return SelectJetViews(jets_, std::move(idx), jes, jer);
@@ -542,6 +542,21 @@ bool DiLepton::Select(int ch, EvtVar v, const LepSel &lep,
 }
 
 // ---------------------------------------------------------------------------
+// ZEETriggerSF for the nominal and (allVar) the up / down data efficiency, cached per event by the
+// electron list.
+void DiLepton::ZEETriggerSFCached(const std::vector<std::size_t> &el, bool allVar, std::array<float, 3> &out) const {
+    if (!(zeeTrigHas_ && (!allVar || zeeTrigHasVar_) && zeeTrigKey_ == el)) {
+        zeeTrigVals_[0] = ZEETriggerSF(el, V::nom);
+        zeeTrigVals_[1] = allVar ? ZEETriggerSF(el, V::up) : zeeTrigVals_[0];
+        zeeTrigVals_[2] = allVar ? ZEETriggerSF(el, V::down) : zeeTrigVals_[0];
+        zeeTrigHas_ = true;
+        zeeTrigHasVar_ = allVar;
+        zeeTrigKey_ = el;
+    }
+    out = zeeTrigVals_;
+    if (!allVar) out[1] = out[2] = out[0];
+}
+
 float DiLepton::ZEETriggerSF(const std::vector<std::size_t> &el, V var) const {
     // Event SF for one single-electron trigger and two electrons:
     // [1 - prod(1 - effData)] / [1 - prod(1 - effMC)], electrons below the map
@@ -567,14 +582,15 @@ void DiLepton::ComputeFactors(int ch, const LepSel &lep, const SelectedJetViewCo
     fv.vars[kFPU][0] = puWeight_[0];
     fv.vars[kFPU][1] = puWeight_[1];
     fv.vars[kFPU][2] = puWeight_[2];
+    // per-lepton factors from the per-event caches of HcToWABase (same values; products in the same order)
     if (ch == kEMU || ch == kZEE) {
         float n = 1.f, u = 1.f, d = 1.f;
         for (const auto i : lep.elTight) {
             const auto e = electrons_[i];
-            n *= myCorr->GetElectronRECOSF(e, V::nom);
+            n *= ElectronRecoSFCached(i, e, 0);
             if (allVariations) {
-                u *= myCorr->GetElectronRECOSF(e, V::up);
-                d *= myCorr->GetElectronRECOSF(e, V::down);
+                u *= ElectronRecoSFCached(i, e, 1);
+                d *= ElectronRecoSFCached(i, e, 2);
             }
         }
         fv.vars[kFEleReco][0] = n;
@@ -582,16 +598,10 @@ void DiLepton::ComputeFactors(int ch, const LepSel &lep, const SelectedJetViewCo
         fv.vars[kFEleReco][2] = allVariations ? d : n;
     }
     if (ch == kEMU && jets) {
-        std::vector<BTagJet> bj;
-        bj.reserve(jets->size());
-        std::size_t next = 0;
-        for (std::size_t k = 0; k < jets->size(); ++k) {
-            const auto j = (*jets)[k];
-            const bool tagged = next < bjetPos->size() && (*bjetPos)[next] == k;
-            if (tagged) ++next;
-            bj.push_back({j.Pt(), j.Eta(), static_cast<int>(j.HadronFlavour()), tagged});
-        }
-        BTagWeights(bj, allVariations, fv.vars[kFBTag]);
+        // bjetPos: ascending positions of the b-tagged jets
+        BTagWeightsCached(*jets,
+                          [&](std::size_t k) { return std::binary_search(bjetPos->begin(), bjetPos->end(), k); },
+                          allVariations, fv.vars[kFBTag]);
     }
     // Our lepton ID SFs (tight leptons; corrected pT): muons in DiMu and EMu,
     // electrons in EMu and Z->ee. In Z->ee they replace the EGM proxy ID SF
@@ -600,10 +610,10 @@ void DiLepton::ComputeFactors(int ch, const LepSel &lep, const SelectedJetViewCo
         float n = 1.f, u = 1.f, d = 1.f;
         for (const auto i : lep.muTight) {
             const auto m = muons_[i];
-            n *= MuonIDSF(m.Eta(), m.Pt(), 0);
+            n *= MuonIDSFCached(i, m, 0);
             if (allVariations) {
-                u *= MuonIDSF(m.Eta(), m.Pt(), 1);
-                d *= MuonIDSF(m.Eta(), m.Pt(), 2);
+                u *= MuonIDSFCached(i, m, 1);
+                d *= MuonIDSFCached(i, m, 2);
             }
         }
         fv.vars[kFMuID][0] = n;
@@ -614,10 +624,10 @@ void DiLepton::ComputeFactors(int ch, const LepSel &lep, const SelectedJetViewCo
         float n = 1.f, u = 1.f, d = 1.f;
         for (const auto i : lep.elTight) {
             const auto e = electrons_[i];
-            n *= ElectronIDSF(e.ScEta(), e.Pt(), 0);
+            n *= ElectronIDSFCached(i, e, 0);
             if (allVariations) {
-                u *= ElectronIDSF(e.ScEta(), e.Pt(), 1);
-                d *= ElectronIDSF(e.ScEta(), e.Pt(), 2);
+                u *= ElectronIDSFCached(i, e, 1);
+                d *= ElectronIDSFCached(i, e, 2);
             }
         }
         fv.vars[kFEleID][0] = n;
@@ -627,17 +637,18 @@ void DiLepton::ComputeFactors(int ch, const LepSel &lep, const SelectedJetViewCo
     if (ch == kDIMU || ch == kEMU) {
         const int set = ch == kDIMU ? kTrigDblMu : kTrigEMu;
         const int f = ch == kDIMU ? kFDblMuTrig : kFEMuTrig;
-        const auto tl = TrigLeptons(lep);
-        const float n = TrigSF(set, tl, 0);
-        fv.vars[f][0] = n;
-        fv.vars[f][1] = allVariations ? TrigSF(set, tl, 1) : n;
-        fv.vars[f][2] = allVariations ? TrigSF(set, tl, 2) : n;
+        std::array<float, 3> t; // the leptons of TrigLeptons(lep)
+        TrigSFCached(set, muons_, lep.muTight, electrons_, lep.elTight, allVariations, t);
+        fv.vars[f][0] = t[0];
+        fv.vars[f][1] = allVariations ? t[1] : t[0];
+        fv.vars[f][2] = allVariations ? t[2] : t[0];
     }
     if (ch == kZEE) {
-        const float tn = ZEETriggerSF(lep.elTight, V::nom);
-        fv.vars[kFEleTrigProxy][0] = tn;
-        fv.vars[kFEleTrigProxy][1] = allVariations ? ZEETriggerSF(lep.elTight, V::up) : tn;
-        fv.vars[kFEleTrigProxy][2] = allVariations ? ZEETriggerSF(lep.elTight, V::down) : tn;
+        std::array<float, 3> t;
+        ZEETriggerSFCached(lep.elTight, allVariations, t);
+        fv.vars[kFEleTrigProxy][0] = t[0];
+        fv.vars[kFEleTrigProxy][1] = allVariations ? t[1] : t[0];
+        fv.vars[kFEleTrigProxy][2] = allVariations ? t[2] : t[0];
     }
 }
 
@@ -789,6 +800,8 @@ void DiLepton::FillIDCheck(float w0) {
 
 void DiLepton::executeEvent() {
     Event ev = GetEvent();
+    ResetEventCaches();
+    zeeTrigHas_ = false;
     if (lumi_ < 0.f) lumi_ = IsDATA ? 1.f : ev.GetTriggerLumi("Full");
     const float w0 = IsDATA ? 1.f : MCweight() * lumi_;
     cutflowAll_.Fill(0., w0);
@@ -813,7 +826,8 @@ void DiLepton::executeEvent() {
         if (j.ChEmEF() + j.NeEmEF() > 0.9f) continue;
         jetEtaPhiBefore_.Fill(j.Eta(), j.Phi(), w0);
     }
-    if (!runNoJetVeto_ && !PassJetVetoMap(jets_, "jetvetomap")) return;
+    // the veto-map jets selected above (TIGHTLEPVETO, pT > 15, |eta| < 5) are those of PassJetVetoMap
+    if (!runNoJetVeto_ && !PassJetVetoMap(jets_, vetoJets, "jetvetomap")) return;
     cutflowAll_.Fill(2., w0);
     for (const auto i : vetoJets) {
         const auto j = jets_[i];

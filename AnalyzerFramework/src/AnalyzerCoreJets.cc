@@ -895,9 +895,17 @@ bool AnalyzerCore::PassJetVetoMap(const JetViewCollection &AllJets,
   if (!(Run == 3))
     throw std::runtime_error(
         "[AnalyzerCore::PassJetVetoMap] vetoeing event only supported in Run 3");
-  std::vector<size_t> this_jet_indices =
-      SelectJetIndices(AllJets, JetView::JetID::TIGHTLEPVETO, 15., 5.0);
+  return PassJetVetoMap(
+      AllJets, SelectJetIndices(AllJets, JetView::JetID::TIGHTLEPVETO, 15., 5.0),
+      mapCategory);
+}
 
+bool AnalyzerCore::PassJetVetoMap(const JetViewCollection &AllJets,
+                                  const std::vector<std::size_t> &this_jet_indices,
+                                  const TString mapCategory) {
+  if (!(Run == 3))
+    throw std::runtime_error(
+        "[AnalyzerCore::PassJetVetoMap] vetoeing event only supported in Run 3");
   for (const auto idx : this_jet_indices) {
     if (idx >= AllJets.size())
       throw std::runtime_error(

@@ -242,6 +242,8 @@ void HcToWABase::BTagWeights(const std::vector<BTagJet> &jets, bool allVariation
     static const std::string kSyst[4] = {"up_correlated", "down_correlated",
                                          "up_uncorrelated", "down_uncorrelated"};
     const int nLanes = allVariations ? kNBTagLanes : 1;
+    // correctionlib arguments (category, WP, flavour, |eta|, pT), reused across calls
+    static thread_local std::vector<correction::Variable::Type> args(5);
     double pMC = 1.;
     std::array<double, kNBTagLanes> pData;
     pData.fill(1.);
@@ -252,15 +254,22 @@ void HcToWABase::BTagWeights(const std::vector<BTagJet> &jets, bool allVariation
         const double absEta = std::min(std::fabs(static_cast<double>(j.eta)), 2.4999);
         const double pt = j.pt;
         const auto &ref = heavy ? btagRefHF : btagRefLF;
-        float eff = btagRefEff->evaluate({kCentral, btagWPStr, flav, absEta, pt});
+        args[0] = kCentral;
+        args[1] = btagWPStr;
+        args[2] = flav;
+        args[3] = absEta;
+        args[4] = pt;
+        float eff = btagRefEff->evaluate(args);
         eff = std::clamp(eff, 1e-6f, 1.f - 1e-6f);
         std::array<float, kNBTagLanes> sf;
-        sf[kBTagNom] = ref->evaluate({kCentral, btagWPStr, flav, absEta, pt});
+        sf[kBTagNom] = ref->evaluate(args);
         for (int k = 1; k < nLanes; ++k) sf[k] = sf[kBTagNom];
         if (allVariations) {
             const int first = heavy ? kBTagHFcorrUp : kBTagLFcorrUp;
-            for (int s = 0; s < 4; ++s)
-                sf[first + s] = ref->evaluate({kSyst[s], btagWPStr, flav, absEta, pt});
+            for (int s = 0; s < 4; ++s) {
+                args[0] = kSyst[s];
+                sf[first + s] = ref->evaluate(args);
+            }
         }
         if (j.tagged) {
             pMC *= eff;
@@ -344,21 +353,30 @@ void HcToWABase::LoadIDScaleFactors() {
 }
 
 namespace {
-const char *IDSFValType(int var) { return var == 1 ? "sfup" : (var == 2 ? "sfdown" : "sf"); }
+const std::string &IDSFValType(int var) {
+    static const std::string kSF = "sf", kUp = "sfup", kDown = "sfdown";
+    return var == 1 ? kUp : (var == 2 ? kDown : kSF);
 }
+// correctionlib arguments (eta, pT, value type), reused across calls
+std::vector<correction::Variable::Type> &IDSFArgs(float eta, float pt, int var) {
+    static thread_local std::vector<correction::Variable::Type> args(3);
+    args[0] = static_cast<double>(eta);
+    args[1] = static_cast<double>(pt);
+    args[2] = IDSFValType(var);
+    return args;
+}
+} // namespace
 
 float HcToWABase::MuonIDSF(float eta, float pt, int var) const {
     if (IsDATA) return 1.f;
     if (!idSFMuon) throw SKNano::LogicError("[HcToWABase] lepton ID SFs not loaded (LoadIDScaleFactors)");
-    return static_cast<float>(idSFMuon->evaluate({static_cast<double>(eta), static_cast<double>(pt),
-                                                  std::string(IDSFValType(var))}));
+    return static_cast<float>(idSFMuon->evaluate(IDSFArgs(eta, pt, var)));
 }
 
 float HcToWABase::ElectronIDSF(float scEta, float pt, int var) const {
     if (IsDATA) return 1.f;
     if (!idSFElectron) throw SKNano::LogicError("[HcToWABase] lepton ID SFs not loaded (LoadIDScaleFactors)");
-    return static_cast<float>(idSFElectron->evaluate({static_cast<double>(scEta), static_cast<double>(pt),
-                                                      std::string(IDSFValType(var))}));
+    return static_cast<float>(idSFElectron->evaluate(IDSFArgs(scEta, pt, var)));
 }
 
 // ---------------------------------------------------------------------------
@@ -390,16 +408,21 @@ void HcToWABase::LoadTriggerEfficiencies() {
 
 namespace {
 // var 0 nominal; 1: data up and MC down; 2: data down and MC up
-std::string TrigValType(bool data, int var) {
-    if (data) return var == 1 ? "effDataUp" : (var == 2 ? "effDataDown" : "effData");
-    return var == 1 ? "effMCDown" : (var == 2 ? "effMCUp" : "effMC");
+const std::string &TrigValType(bool data, int var) {
+    static const std::string kD = "effData", kDU = "effDataUp", kDD = "effDataDown", kM = "effMC",
+                             kMU = "effMCUp", kMD = "effMCDown";
+    if (data) return var == 1 ? kDU : (var == 2 ? kDD : kD);
+    return var == 1 ? kMD : (var == 2 ? kMU : kM);
 }
 double Clamp01(double x) { return std::min(std::max(x, 0.), 1.); }
 } // namespace
 
 double HcToWABase::TrigEff(int set, const std::vector<TrigLep> &leps, bool data, int var) const {
     if (!trigSet) throw SKNano::LogicError("[HcToWABase] trigger efficiencies not loaded (LoadTriggerEfficiencies)");
-    const std::string vt = TrigValType(data, var);
+    const std::string &vt = TrigValType(data, var);
+    // correctionlib arguments (|eta|, pT, value type) and (filter, value type), reused across calls
+    static thread_local std::vector<correction::Variable::Type> args(3), pairArgs(2);
+    static const std::string kPairDblMu = "DblMu_DZ", kPairEMu = "EMu_DZ";
     // per relevant lepton: probability of the high (tight) and low (loose) leg, pLo >= pHi
     std::vector<double> pHi, pLo;
     std::vector<bool> isMu;
@@ -413,8 +436,11 @@ double HcToWABase::TrigEff(int set, const std::vector<TrigLep> &leps, bool data,
         } else {
             hi = trigLegEl_[0]; lo = trigLegEl_[1];
         }
-        const double h = Clamp01(hi->evaluate({static_cast<double>(l.absEta), static_cast<double>(l.pt), vt}));
-        const double o = Clamp01(lo->evaluate({static_cast<double>(l.absEta), static_cast<double>(l.pt), vt}));
+        args[0] = static_cast<double>(l.absEta);
+        args[1] = static_cast<double>(l.pt);
+        args[2] = vt;
+        const double h = Clamp01(hi->evaluate(args));
+        const double o = Clamp01(lo->evaluate(args));
         pHi.push_back(h);
         pLo.push_back(std::max(o, h));
         isMu.push_back(l.muon);
@@ -439,7 +465,9 @@ double HcToWABase::TrigEff(int set, const std::vector<TrigLep> &leps, bool data,
                                              : ((muHi && elLo) || (muLo && elHi));
         if (fires) p += prob;
     }
-    const double pair = Clamp01(trigPair_->evaluate({std::string(set == kTrigDblMu ? "DblMu_DZ" : "EMu_DZ"), vt}));
+    pairArgs[0] = set == kTrigDblMu ? kPairDblMu : kPairEMu;
+    pairArgs[1] = vt;
+    const double pair = Clamp01(trigPair_->evaluate(pairArgs));
     return p * pair;
 }
 
@@ -454,4 +482,127 @@ float HcToWABase::TrigSF(int set, const std::vector<TrigLep> &leps, int var) con
     // symmetric: the relative shift of the varied SF, applied up (var 1) or down (var 2)
     const double rel = std::fabs(sf / sf0 - 1.);
     return static_cast<float>(sf0 * (var == 1 ? 1. + rel : 1. - rel));
+}
+
+// TrigSF(set, leps, var) for var 0, 1, 2 with the nominal data and MC efficiencies evaluated once:
+// the same expressions as TrigSF, so the same values.
+void HcToWABase::TrigSFAll(int set, const std::vector<TrigLep> &leps, std::array<float, 3> &out) const {
+    out.fill(1.f);
+    if (IsDATA) return;
+    const double d0 = TrigEff(set, leps, true, 0), m0 = TrigEff(set, leps, false, 0);
+    if (m0 <= 0.) return;
+    const double sf0 = d0 / m0;
+    out[0] = static_cast<float>(sf0);
+    for (int var = 1; var <= 2; ++var) {
+        const double m = TrigEff(set, leps, false, var);
+        const double sf = m > 0. ? TrigEff(set, leps, true, var) / m : sf0;
+        const double rel = std::fabs(sf / sf0 - 1.);
+        out[var] = static_cast<float>(sf0 * (var == 1 ? 1. + rel : 1. - rel));
+    }
+}
+
+// ---------------------------------------------------------------------------
+// Per-event caches (PLAN_Optimization Tier 1).
+void HcToWABase::ResetEventCaches() {
+    cacheEntry_ = CurrentEntry();
+    puHas_ = 0;
+    sfMuID_.clear();
+    sfElID_.clear();
+    sfElReco_.clear();
+    trigHas_.fill(false);
+    trigHasVar_.fill(false);
+    btagHas_ = btagHasVar_ = false;
+    jetSeedHas_ = false;
+}
+
+void HcToWABase::RequireCacheEvent() const {
+    if (cacheEntry_ != CurrentEntry())
+        throw SKNano::LogicError("[HcToWABase] per-event cache used without ResetEventCaches() in this event");
+}
+
+namespace {
+using VarT = MyCorrection::variation;
+VarT VarOf(int var) { return var == 1 ? VarT::up : (var == 2 ? VarT::down : VarT::nom); }
+// value of slot i, var (0, 1, 2) of a per-index cache, evaluated once
+template <typename Slot, typename Eval>
+float CachedSlot(std::vector<Slot> &cache, std::size_t i, int var, Eval eval) {
+    if (i >= cache.size()) cache.resize(i + 1);
+    auto &slot = cache[i];
+    const std::uint8_t bit = static_cast<std::uint8_t>(1u << var);
+    if (!(slot.has & bit)) {
+        slot.v[var] = eval();
+        slot.has = static_cast<std::uint8_t>(slot.has | bit);
+    }
+    return slot.v[var];
+}
+} // namespace
+
+float HcToWABase::PUWeightCached(const Event &ev, int var) const {
+    RequireCacheEvent();
+    const std::uint8_t bit = static_cast<std::uint8_t>(1u << var);
+    if (!(puHas_ & bit)) {
+        puCache_[var] = myCorr->GetPUWeight(ev.nTrueInt(), VarOf(var));
+        puHas_ = static_cast<std::uint8_t>(puHas_ | bit);
+    }
+    return puCache_[var];
+}
+
+float HcToWABase::MuonIDSFCached(std::size_t i, const MuonView &m, int var) const {
+    RequireCacheEvent();
+    return CachedSlot(sfMuID_, i, var, [&] { return MuonIDSF(m.Eta(), m.Pt(), var); });
+}
+
+float HcToWABase::ElectronIDSFCached(std::size_t i, const ElectronView &e, int var) const {
+    RequireCacheEvent();
+    return CachedSlot(sfElID_, i, var, [&] { return ElectronIDSF(e.ScEta(), e.Pt(), var); });
+}
+
+float HcToWABase::ElectronRecoSFCached(std::size_t i, const ElectronView &e, int var) const {
+    RequireCacheEvent();
+    return CachedSlot(sfElReco_, i, var, [&] { return myCorr->GetElectronRECOSF(e, VarOf(var)); });
+}
+
+void HcToWABase::TrigSFCached(int set, const MuonViewCollection &muons, const std::vector<std::size_t> &mu,
+                              const ElectronViewCollection &electrons, const std::vector<std::size_t> &el,
+                              bool allVar, std::array<float, 3> &out) const {
+    RequireCacheEvent();
+    const bool hit = trigHas_[set] && (!allVar || trigHasVar_[set]) && trigKeyMu_[set] == mu && trigKeyEl_[set] == el;
+    if (!hit) {
+        std::vector<TrigLep> tl;
+        tl.reserve(mu.size() + el.size());
+        for (const auto i : mu) tl.push_back({true, std::fabs(muons[i].Eta()), muons[i].Pt()});
+        for (const auto i : el) tl.push_back({false, std::fabs(electrons[i].ScEta()), electrons[i].Pt()});
+        auto &v = trigVals_[set];
+        if (allVar) {
+            TrigSFAll(set, tl, v);
+        } else {
+            v[0] = TrigSF(set, tl, 0);
+            v[1] = v[2] = v[0];
+        }
+        trigHas_[set] = true;
+        trigHasVar_[set] = allVar;
+        trigKeyMu_[set] = mu;
+        trigKeyEl_[set] = el;
+    }
+    out = trigVals_[set];
+    if (!allVar) out[1] = out[2] = out[0];
+}
+
+const std::vector<std::size_t> &HcToWABase::TightJetSeed(const JetViewCollection &jets) const {
+    RequireCacheEvent();
+    if (!jetSeedHas_) {
+        jetSeed_.clear();
+        // same |eta| test as SelectJetIndices (eta^2 > fetamax^2 fails), then the tight JetID
+        constexpr float kEtaMax2 = 2.5f * 2.5f;
+        for (std::size_t i = 0; i < jets.size(); ++i) {
+            const auto &j = jets[i];
+            if (!j.valid()) continue;
+            const float eta = j.Eta();
+            if (eta * eta > kEtaMax2) continue;
+            if (!myCorr->PassJetID(j, JetView::JetID::TIGHT)) continue;
+            jetSeed_.push_back(i);
+        }
+        jetSeedHas_ = true;
+    }
+    return jetSeed_;
 }

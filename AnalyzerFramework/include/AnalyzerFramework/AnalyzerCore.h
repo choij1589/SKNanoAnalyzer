@@ -672,6 +672,13 @@ public:
                             const float *ybins, int nbinz,
                             const float *zbins);
     bool PassJetVetoMap(const JetViewCollection &AllJets, const TString mapCategory="jetvetomap");
+    // The same decision on a precomputed veto-map jet list, i.e.
+    // SelectJetIndices(AllJets, TIGHTLEPVETO, 15, 5): a caller that already
+    // selected those jets skips the second JetID pass.  Local patch
+    // (HcToWA_Run3, 2026-11-28); the overload above calls this one.
+    bool PassJetVetoMap(const JetViewCollection &AllJets,
+                        const std::vector<std::size_t> &vetoJetIndices,
+                        const TString mapCategory="jetvetomap");
     inline void FillCutFlow(const int &val,const int &maxCutN=10){
         if (!cutFlowHist) {
             cutFlowMax = maxCutN;

@@ -154,6 +154,7 @@ private:
                         const std::vector<std::size_t> *bjetPos, bool allVariations,
                         FactorValues &fv) const;
     float ZEETriggerSF(const std::vector<std::size_t> &el, MyCorrection::variation var) const;
+    void ZEETriggerSFCached(const std::vector<std::size_t> &el, bool allVar, std::array<float, 3> &out) const;
     void FillIDCheck(float w0);
     void FillBTagEff(const Event &ev, float w0);
 
@@ -169,6 +170,9 @@ private:
     float lumi_ = -1.f; //!
     float topPtWeight_ = 1.f; //!
     std::array<float, 3> puWeight_{}; //!
+    mutable bool zeeTrigHas_ = false, zeeTrigHasVar_ = false; //! per-event ZEE trigger SF cache
+    mutable std::vector<std::size_t> zeeTrigKey_;              //!
+    mutable std::array<float, 3> zeeTrigVals_{};               //!
 
     Hist1DHandle cutflowAll_; //!
     Hist2DHandle jetEtaPhiBefore_, jetEtaPhiAfter_; //!

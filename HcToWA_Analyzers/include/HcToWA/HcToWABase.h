@@ -125,6 +125,32 @@ protected:
     void LoadTriggerEfficiencies();
     double TrigEff(int set, const std::vector<TrigLep> &leps, bool data, int var) const;
     float TrigSF(int set, const std::vector<TrigLep> &leps, int var) const;
+    // TrigSF for var 0, 1, 2 at once (the nominal efficiencies evaluated once); same values.
+    void TrigSFAll(int set, const std::vector<TrigLep> &leps, std::array<float, 3> &out) const;
+
+    // Per-event caches (ChargedHiggsAnalysisV4 PLAN_Optimization Tier 1): values identical to the
+    // uncached calls, computed once per event (lane-independent inputs). ResetEventCaches() must be
+    // called once per event before any of them (they throw a LogicError otherwise).
+    void ResetEventCaches();
+    float PUWeightCached(const Event &ev, int var) const; // GetPUWeight(nTrueInt), var 0 nom, 1 up, 2 down
+    // per raw lepton index, at the nominal pT (as MuonIDSF / ElectronIDSF / GetElectronRECOSF)
+    float MuonIDSFCached(std::size_t i, const MuonView &m, int var) const;
+    float ElectronIDSFCached(std::size_t i, const ElectronView &e, int var) const;
+    float ElectronRecoSFCached(std::size_t i, const ElectronView &e, int var) const;
+    // trigger SF of the leptons (muons, then electrons; nominal |eta| (electrons |eta_SC|) and pT, in the
+    // given order), cached by (set, raw index lists); out[var] (allVar: 0, 1, 2; else 0 only, 1 and 2 = 0)
+    void TrigSFCached(int set, const MuonViewCollection &muons, const std::vector<std::size_t> &mu,
+                      const ElectronViewCollection &electrons, const std::vector<std::size_t> &el,
+                      bool allVar, std::array<float, 3> &out) const;
+    // method-1a b-tag weight of selected jets, cached by (jet indices, kinematic projection); out as
+    // BTagWeights (without allVar: out[kBTagNom], the other lanes 1). taggedAt(k): jet k is b tagged.
+    template <typename TaggedAt>
+    void BTagWeightsCached(const SelectedJetViewCollection &jets, TaggedAt taggedAt, bool allVar,
+                           std::array<float, kNBTagLanes> &out) const;
+    // jets passing the tight JetID with |eta| <= 2.5 (raw indices, ascending): the JetID is lane
+    // independent, so SelectJetIndices(jets, TightJetSeed(jets), NOCUT, pt, 2.5, jes, jer) equals
+    // SelectJetIndices(jets, TIGHT, pt, 2.5, jes, jer) for every lane with one JetID pass per event.
+    const std::vector<std::size_t> &TightJetSeed(const JetViewCollection &jets) const;
 
     std::unique_ptr<ElectronCustomColumns> elCols; //!
     correction::Correction::Ref btagRefHF;  //!
@@ -144,6 +170,50 @@ protected:
     std::array<correction::Correction::Ref, 2> trigLegEl_;  //! EMu Ele23, Ele12
     correction::Correction::Ref trigPair_;                  //!
     std::array<Hist2DHandle, 3> btagEffDen_, btagEffNum_;   //! flavour 0, 4, 5
+
+private:
+    struct SFSlot { std::array<float, 3> v{}; std::uint8_t has = 0; };
+    void RequireCacheEvent() const;
+    Long64_t cacheEntry_ = -2;                                    //!
+    mutable std::array<float, 3> puCache_{};                     //!
+    mutable std::uint8_t puHas_ = 0;                             //!
+    mutable std::vector<SFSlot> sfMuID_, sfElID_, sfElReco_;     //!
+    mutable std::array<bool, kNTrigSets> trigHas_{}, trigHasVar_{}; //!
+    mutable std::array<std::vector<std::size_t>, kNTrigSets> trigKeyMu_, trigKeyEl_; //!
+    mutable std::array<std::array<float, 3>, kNTrigSets> trigVals_{}; //!
+    mutable bool btagHas_ = false, btagHasVar_ = false;          //!
+    mutable std::vector<std::size_t> btagKey_;                   //!
+    mutable JetKinematicProjection btagKeyProj_{};               //!
+    mutable std::array<float, kNBTagLanes> btagVals_{};          //!
+    mutable bool jetSeedHas_ = false;                            //!
+    mutable std::vector<std::size_t> jetSeed_;                   //!
 };
+
+template <typename TaggedAt>
+void HcToWABase::BTagWeightsCached(const SelectedJetViewCollection &jets, TaggedAt taggedAt, bool allVar,
+                                   std::array<float, kNBTagLanes> &out) const {
+    RequireCacheEvent();
+    const bool hit = btagHas_ && (!allVar || btagHasVar_) && btagKeyProj_ == jets.projection() &&
+                     btagKey_ == jets.indices();
+    if (!hit) {
+        std::vector<BTagJet> bj;
+        bj.reserve(jets.size());
+        for (std::size_t k = 0; k < jets.size(); ++k) {
+            const auto j = jets[k];
+            bj.push_back({j.Pt(), j.Eta(), static_cast<int>(j.HadronFlavour()), static_cast<bool>(taggedAt(k))});
+        }
+        BTagWeights(bj, allVar, btagVals_);
+        btagHas_ = true;
+        btagHasVar_ = allVar;
+        btagKey_ = jets.indices();
+        btagKeyProj_ = jets.projection();
+    }
+    if (allVar) {
+        out = btagVals_;
+    } else {
+        out.fill(1.f);
+        out[kBTagNom] = btagVals_[kBTagNom];
+    }
+}
 
 #endif

@@ -30,10 +30,9 @@
 
 class GenLeptonType {
 public:
-    void SetEvent(const GenViewCollection *gens) {
-        g_ = gens;
-        st23Done_ = false;
-    }
+    // gens: the full GenPart collection of the event (GetAllGenViews). The columns are read through raw
+    // pointers taken here once per event (the values of GenView, without the per-access checks).
+    void SetEvent(const GenViewCollection *gens);
     // Type of a reconstructed lepton (electron: |pdg| 11, muon: 13).
     int Type(bool electron, float pt, float eta, float phi) const;
     // Type of a status-1 generator lepton (GetLeptonType_Public).
@@ -50,10 +49,19 @@ private:
     bool FinalPhotonIsStatus23() const;
     void SelfHistory(int idx, int &firstCopy, int &mother) const;
     static bool IsSignalPID(int pid);
-    int N() const { return static_cast<int>(g_->size()); }
-    const GenView G(int i) const { return (*g_)[i]; }
+    int N() const { return n_; }
+    float Pt(int i) const { return pt_[i]; }
+    float Eta(int i) const { return eta_[i]; }
+    float Phi(int i) const { return phi_[i]; }
+    int PdgId(int i) const { return pdg_[i]; }
+    int Status(int i) const { return status_[i]; }
+    int MotherIndex(int i) const { return static_cast<int>(mom_[i]); }
 
     const GenViewCollection *g_ = nullptr;
+    int n_ = 0;
+    const float *pt_ = nullptr, *eta_ = nullptr, *phi_ = nullptr;
+    const int *pdg_ = nullptr, *status_ = nullptr;
+    const short *mom_ = nullptr;
     mutable bool st23Done_ = false;
     mutable bool st23_ = false;
 };

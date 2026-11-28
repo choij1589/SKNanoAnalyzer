@@ -13,6 +13,27 @@ float DR(float eta1, float phi1, float eta2, float phi2) {
 }
 } // namespace
 
+void GenLeptonType::SetEvent(const GenViewCollection *gens) {
+    g_ = gens;
+    st23Done_ = false;
+    n_ = 0;
+    pt_ = eta_ = phi_ = nullptr;
+    pdg_ = status_ = nullptr;
+    mom_ = nullptr;
+    if (!gens || !gens->storage()) return;
+    const GenSoA &s = *gens->storage();
+    n_ = static_cast<int>(gens->size());
+    if (n_ == 0) return;
+    if (gens->size() != s.size() || gens->rawIndex(0) != 0)
+        throw SKNano::LogicError("[GenLeptonType] SetEvent expects the full GenPart collection (GetAllGenViews)");
+    pt_ = s.pt.snapshot().data();
+    eta_ = s.eta.snapshot().data();
+    phi_ = s.phi.snapshot().data();
+    pdg_ = s.pdgId.snapshot().data();
+    status_ = s.status.snapshot().data();
+    mom_ = s.motherIdx.snapshot().data();
+}
+
 bool GenLeptonType::IsSignalPID(int pid) {
     const int a = std::abs(pid);
     return a >= 9900000 || a == 36;
@@ -23,11 +44,11 @@ void GenLeptonType::SelfHistory(int idx, int &firstCopy, int &mother) const {
     firstCopy = idx;
     mother = -1;
     if (idx < 2 || idx >= N()) return;
-    const int pid = G(idx).PdgId();
-    int cur = idx, mom = G(idx).MotherIndex();
-    while (mom >= 0 && mom < N() && G(mom).PdgId() == pid) {
+    const int pid = PdgId(idx);
+    int cur = idx, mom = MotherIndex(idx);
+    while (mom >= 0 && mom < N() && PdgId(mom) == pid) {
         cur = mom;
-        mom = G(mom).MotherIndex();
+        mom = MotherIndex(mom);
     }
     firstCopy = cur;
     mother = (mom >= 0 && mom < N()) ? mom : -1;
@@ -38,7 +59,7 @@ bool GenLeptonType::IsFromHadron(int idx) const {
     int start, mom;
     SelfHistory(idx, start, mom);
     if (mom < 0) return true;
-    const int st = G(start).Status();
+    const int st = Status(start);
     if (st > 20 && st < 30) return false; // hard process
     int cur = start;
     while (true) {
@@ -48,8 +69,8 @@ bool GenLeptonType::IsFromHadron(int idx) const {
         cur = m;
         int curStart, curMom;
         SelfHistory(cur, curStart, curMom);
-        const int pid = std::abs(G(cur).PdgId());
-        const int startSt = G(curStart).Status();
+        const int pid = std::abs(PdgId(cur));
+        const int startSt = Status(curStart);
         if (pid == 23 || pid == 24 || pid == 25 || pid == 6) return false;
         if (IsSignalPID(pid)) return false;
         if ((pid == 11 || pid == 13 || pid == 15 || pid == 22) && startSt > 20 && startSt < 30) return false;
@@ -64,19 +85,18 @@ bool GenLeptonType::FinalPhotonIsStatus23() const {
     st23Done_ = true;
     bool isFinal23 = false, has23 = false;
     for (int i = 2; i < N(); ++i) {
-        const auto gi = G(i);
-        const int fpid = std::abs(gi.PdgId()), st = gi.Status(), mi = gi.MotherIndex();
+        const int fpid = std::abs(PdgId(i)), st = Status(i), mi = MotherIndex(i);
         if (mi < 0 || mi >= N()) continue;
-        const int mpid = G(mi).PdgId();
+        const int mpid = PdgId(mi);
         if (!((fpid != 22 && mpid == 22) || (fpid == 22 && (st == 23 || st == 1)))) continue;
         int last, mom;
         SelfHistory(i, last, mom);
-        const int lastSt = G(last).Status();
+        const int lastSt = Status(last);
         int mStOrig = -1;
         if (mom != -1) {
             int ml, mm;
             SelfHistory(mom, ml, mm);
-            mStOrig = G(ml).Status();
+            mStOrig = Status(ml);
         }
         if (fpid == 22) {
             if (st == 23) {
@@ -97,28 +117,28 @@ bool GenLeptonType::FinalPhotonIsStatus23() const {
 
 int GenLeptonType::TypeOfGen(int idx) const {
     if (idx < 2 || idx >= N()) return 0;
-    if (G(idx).Status() != 1) return 0;
-    const int apid = std::abs(G(idx).PdgId());
+    if (Status(idx) != 1) return 0;
+    const int apid = std::abs(PdgId(idx));
     if (!(apid == 11 || apid == 13)) return 0;
 
     int lastSelf, mother;
     SelfHistory(idx, lastSelf, mother);
-    const int statusOrig = G(lastSelf).Status();
+    const int statusOrig = Status(lastSelf);
     const bool hadronic = IsFromHadron(idx);
     int mpid = 0, grmpid = 0, mStOrig = 0, mStLast = 0, grmStOrig = 0, grmStLast = 0, grMother = -1;
     if (mother != -1) {
         int lastM;
         SelfHistory(mother, lastM, grMother);
-        mpid = std::abs(G(mother).PdgId());
-        mStOrig = G(lastM).Status();
-        mStLast = G(mother).Status();
+        mpid = std::abs(PdgId(mother));
+        mStOrig = Status(lastM);
+        mStLast = Status(mother);
     }
     if (grMother != -1) {
         int lastG, gg;
         SelfHistory(grMother, lastG, gg);
-        grmpid = std::abs(G(grMother).PdgId());
-        grmStOrig = G(lastG).Status();
-        grmStLast = G(grMother).Status();
+        grmpid = std::abs(PdgId(grMother));
+        grmStOrig = Status(lastG);
+        grmStLast = Status(grMother);
     }
     auto hard = [](int s) { return s > 20 && s < 30; };
 
@@ -152,14 +172,13 @@ int GenLeptonType::TypeOfGen(int idx) const {
 
 int GenLeptonType::PhotonType(int idx) const {
     if (idx < 2 || idx >= N()) return 0;
-    const auto gp = G(idx);
-    if (!(gp.PdgId() == 22 && (gp.Status() == 1 || gp.Status() == 23))) return 0;
-    if (gp.Status() == 23) return FinalPhotonIsStatus23() ? 1 : 0;
+    if (!(PdgId(idx) == 22 && (Status(idx) == 1 || Status(idx) == 23))) return 0;
+    if (Status(idx) == 23) return FinalPhotonIsStatus23() ? 1 : 0;
     int start, mom;
     SelfHistory(idx, start, mom);
     if (mom < 0) return 0;
-    const int st = G(start).Status();
-    const int mpid = std::abs(G(mom).PdgId());
+    const int st = Status(start);
+    const int mpid = std::abs(PdgId(mom));
     if (st > 20 && st < 30) return 1;
     if (mpid == 23 || mpid == 25) return 1;
     if (mpid == 24 || mpid == 6 || IsSignalPID(mpid)) return 2;
@@ -169,14 +188,13 @@ int GenLeptonType::PhotonType(int idx) const {
 }
 
 int GenLeptonType::SameSCPromptElectronType(int idx) const {
-    if (idx < 2 || std::abs(G(idx).PdgId()) != 11 || G(idx).Status() != 1) return -1;
-    const float eta = G(idx).Eta(), phi = G(idx).Phi();
+    if (idx < 2 || std::abs(PdgId(idx)) != 11 || Status(idx) != 1) return -1;
+    const float eta = Eta(idx), phi = Phi(idx);
     int out = -1;
     for (int i = 2; i < N(); ++i) {
-        const auto gi = G(i);
-        if (gi.Status() != 1 || std::abs(gi.PdgId()) != 11) continue;
-        if (std::fabs(eta - gi.Eta()) > 0.1f) continue;
-        if (std::fabs(TVector2::Phi_mpi_pi(phi - gi.Phi())) > 0.3) continue;
+        if (Status(i) != 1 || std::abs(PdgId(i)) != 11) continue;
+        if (std::fabs(eta - Eta(i)) > 0.1f) continue;
+        if (std::fabs(TVector2::Phi_mpi_pi(phi - Phi(i))) > 0.3) continue;
         const int t = TypeOfGen(i);
         if (t >= 1 && t <= 3) out = t;
     }
@@ -187,9 +205,8 @@ int GenLeptonType::MatchLepton(int absPdg, float eta, float phi) const {
     float best = 0.1f;
     int out = -1;
     for (int i = 2; i < N(); ++i) {
-        const auto gi = G(i);
-        if (gi.Status() != 1 || std::abs(gi.PdgId()) != absPdg || gi.MotherIndex() < 0) continue;
-        const float d = DR(eta, phi, gi.Eta(), gi.Phi());
+        if (Status(i) != 1 || std::abs(PdgId(i)) != absPdg || MotherIndex(i) < 0) continue;
+        const float d = DR(eta, phi, Eta(i), Phi(i));
         if (d < best) {
             best = d;
             out = i;
@@ -202,15 +219,14 @@ int GenLeptonType::MatchPhoton(float pt, float eta, float phi) const {
     float best = 0.2f;
     int out = -1;
     for (int i = 2; i < N(); ++i) {
-        const auto gi = G(i);
-        if (gi.MotherIndex() < 0) continue;
-        if (!(std::abs(gi.PdgId()) == 22 && (gi.Status() == 1 || gi.Status() == 23))) continue;
-        if (gi.Pt() < 10.f) continue;
-        const float r = pt / gi.Pt();
+        if (MotherIndex(i) < 0) continue;
+        if (!(std::abs(PdgId(i)) == 22 && (Status(i) == 1 || Status(i) == 23))) continue;
+        if (Pt(i) < 10.f) continue;
+        const float r = pt / Pt(i);
         if (!(r > 0.5f && r < 1.5f)) continue;
-        const float d = DR(eta, phi, gi.Eta(), gi.Phi());
+        const float d = DR(eta, phi, Eta(i), Phi(i));
         if (d > 0.2f) continue;
-        if (gi.Status() == 23 && !FinalPhotonIsStatus23()) continue;
+        if (Status(i) == 23 && !FinalPhotonIsStatus23()) continue;
         if (d < best) {
             best = d;
             out = i;

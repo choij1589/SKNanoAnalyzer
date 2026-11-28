@@ -108,6 +108,10 @@
 // use the Sparse output profile (4 MB clusters instead of 64 MB: memory) and ZSTD level 5
 // (HcToWABase::BookAnalysisRNTuple; the framework default is LZ4-1); a lepton-count pre-check
 // (loose ID, |eta|, largest lane pT) runs before the event filters and the lanes (PassLeptonPreCheck).
+// Per event (values unchanged): trigger decisions, truth types per lepton (the event-loop lanes use
+// the truth only for the conversion filter: skipped there for other samples), JetID seed, lepton /
+// trigger / PU / b-tag weight factors (HcToWABase caches), nominal MET pieces; the event-loop lanes
+// compute their MET only for SR events.
 
 #include <HcToWA/GenLeptonType.h>
 #include <HcToWA/HcToWABase.h>
@@ -223,7 +227,9 @@ private:
     void ProcessCentral(const Event &ev, float w0, const Cand &c);
     float MCWeight(const Event &ev, float w0, const Cand &c, bool allVar,
                    std::array<std::array<float, kNBTagLanes>, kNWFactors> &fv) const;
-    void LaneMET(EvtVar v, const Event &ev, float &pt, float &phi) const;
+    void LaneMET(EvtVar v, const Event &ev, float &pt, float &phi);
+    bool PassChannelTrigger(int ch, const Event &ev);
+    int LeptonType(bool electron, std::size_t rawIdx);
     void BookTrees();
     void BookTrainTrees();
     void BindObjectFields(AnalyzerCore::RNTupleHandle &h);
@@ -252,6 +258,14 @@ private:
     Cand cand_;                                         //!
     std::vector<int> genAMu_;                           //! generator muons from A (signal)
     std::vector<float> lanePtMu_, lanePtEl_;            //! lane pT per raw lepton index
+    // per-event caches (PLAN_Optimization Tier 1): trigger decisions, truth types, nominal MET pieces
+    static constexpr int kTypeUnset = -1000;
+    std::int8_t trigEMu_ = -1, trigDblMu_ = -1;         //! -1 not evaluated
+    bool truthReady_ = false;                           //!
+    std::vector<int> muType_, elType_;                  //! GenLeptonType per raw index
+    bool metNomReady_ = false;                          //!
+    Particle metRawNom_;                                //!
+    std::array<double, 6> metNom_{};                    //! jet, muon, electron pieces (px, py)
     bool isConvSample_ = false, isDY2J_ = false, hasLHEPhoton_ = false; //!
     float stitchMax_ = -1.f; //! upper LHE photon pT (< 0: none)
     float lumi_ = -1.f;      //!

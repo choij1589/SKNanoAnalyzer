@@ -476,26 +476,79 @@ int TriLepton::MatchedPair(const Cand &c) const {
 
 // MET of a lane: PUPPI (UE variation for UnclusteredEn) with the jet, muon and electron propagation
 // of that lane (Central: all nominal, as the histograms).
-void TriLepton::LaneMET(EvtVar v, const Event &ev, float &pt, float &phi) const {
+// The nominal raw MET and the nominal jet / muon / electron pieces are computed once per event; a lane
+// recomputes only the piece it varies (the other pieces are the nominal ones in every lane), and the
+// sum keeps the order raw + jets + muons + electrons, so the values are those of a full recomputation.
+void TriLepton::LaneMET(EvtVar v, const Event &ev, float &pt, float &phi) {
+    if (!metNomReady_) {
+        metRawNom_ = ev.GetMETVector(Event::MET_Type::PUPPI);
+        Particle z1, z2, z3;
+        PropagateJetSystToMET(jets_, z1);
+        PropagateMuonCorrToMET(muons_, z2);
+        PropagateElectronCorrToMET(electrons_, z3);
+        metNom_ = {z1.Px(), z1.Py(), z2.Px(), z2.Py(), z3.Px(), z3.Py()};
+        metNomReady_ = true;
+    }
     Particle raw;
     if (v == EvtVar::UnclusteredEnUp)
         raw = ev.GetMETVector(Event::MET_Type::PUPPI, SKNano::Variation::up, Event::MET_Syst::UE);
     else if (v == EvtVar::UnclusteredEnDown)
         raw = ev.GetMETVector(Event::MET_Type::PUPPI, SKNano::Variation::down, Event::MET_Syst::UE);
     else
-        raw = ev.GetMETVector(Event::MET_Type::PUPPI);
-    const V ms = v == EvtVar::MuonEnUp ? V::up : (v == EvtVar::MuonEnDown ? V::down : V::nom);
-    const V mr = v == EvtVar::MuonResUp ? V::up : (v == EvtVar::MuonResDown ? V::down : V::nom);
-    const V es = v == EvtVar::ElectronEnUp ? V::up : (v == EvtVar::ElectronEnDown ? V::down : V::nom);
-    const V er = v == EvtVar::ElectronResUp ? V::up : (v == EvtVar::ElectronResDown ? V::down : V::nom);
-    Particle z1, z2, z3;
-    PropagateJetSystToMET(jets_, z1, JesVar(v), JerVar(v));
-    PropagateMuonCorrToMET(muons_, z2, ms, mr);
-    PropagateElectronCorrToMET(electrons_, z3, es, er);
-    const double px = raw.Px() + z1.Px() + z2.Px() + z3.Px();
-    const double py = raw.Py() + z1.Py() + z2.Py() + z3.Py();
+        raw = metRawNom_;
+    double jx = metNom_[0], jy = metNom_[1], mx = metNom_[2], my = metNom_[3], ex = metNom_[4], ey = metNom_[5];
+    if (IsJetVar(v)) {
+        Particle z;
+        PropagateJetSystToMET(jets_, z, JesVar(v), JerVar(v));
+        jx = z.Px(); jy = z.Py();
+    } else if (IsMuonVar(v)) {
+        const V ms = v == EvtVar::MuonEnUp ? V::up : (v == EvtVar::MuonEnDown ? V::down : V::nom);
+        const V mr = v == EvtVar::MuonResUp ? V::up : (v == EvtVar::MuonResDown ? V::down : V::nom);
+        Particle z;
+        PropagateMuonCorrToMET(muons_, z, ms, mr);
+        mx = z.Px(); my = z.Py();
+    } else if (IsElectronVar(v)) {
+        const V es = v == EvtVar::ElectronEnUp ? V::up : (v == EvtVar::ElectronEnDown ? V::down : V::nom);
+        const V er = v == EvtVar::ElectronResUp ? V::up : (v == EvtVar::ElectronResDown ? V::down : V::nom);
+        Particle z;
+        PropagateElectronCorrToMET(electrons_, z, es, er);
+        ex = z.Px(); ey = z.Py();
+    }
+    const double px = raw.Px() + jx + mx + ex;
+    const double py = raw.Py() + jy + my + ey;
     pt = static_cast<float>(std::hypot(px, py));
     phi = static_cast<float>(std::atan2(py, px));
+}
+
+// Channel trigger decision, once per event (the paths do not depend on the lane).
+bool TriLepton::PassChannelTrigger(int ch, const Event &ev) {
+    static const RVec<TString> kEMuPaths = {"HLT_Mu23_TrkIsoVVL_Ele12_CaloIdL_TrackIdL_IsoVL_DZ",
+                                            "HLT_Mu8_TrkIsoVVL_Ele23_CaloIdL_TrackIdL_IsoVL_DZ"};
+    static const TString kDblMuPath = "HLT_Mu17_TrkIsoVVL_Mu8_TrkIsoVVL_DZ_Mass3p8";
+    std::int8_t &t = ch == k1E2Mu ? trigEMu_ : trigDblMu_;
+    if (t < 0) t = (ch == k1E2Mu ? ev.PassTrigger(kEMuPaths) : ev.PassTrigger(kDblMuPath)) ? 1 : 0;
+    return t == 1;
+}
+
+// GenLeptonType per raw lepton index (nominal kinematics, so lane independent), once per event.
+int TriLepton::LeptonType(bool electron, std::size_t i) {
+    if (!truthReady_) {
+        truthTool_.SetEvent(&gens_);
+        muType_.assign(muons_.size(), kTypeUnset);
+        elType_.assign(electrons_.size(), kTypeUnset);
+        truthReady_ = true;
+    }
+    int &t = electron ? elType_[i] : muType_[i];
+    if (t == kTypeUnset) {
+        if (electron) {
+            const auto e = electrons_[i];
+            t = truthTool_.Type(true, e.Pt(), e.Eta(), e.Phi());
+        } else {
+            const auto m = muons_[i];
+            t = truthTool_.Type(false, m.Pt(), m.Eta(), m.Phi());
+        }
+    }
+    return t;
 }
 
 // ---------------------------------------------------------------------------
@@ -583,13 +636,12 @@ bool TriLepton::SelectLane(EvtVar v, const Event &ev, float w0, Cand &c) {
     cut(0);
 
     if (ch == k1E2Mu) {
-        if (!ev.PassTrigger(RVec<TString>{"HLT_Mu23_TrkIsoVVL_Ele12_CaloIdL_TrackIdL_IsoVL_DZ",
-                                          "HLT_Mu8_TrkIsoVVL_Ele23_CaloIdL_TrackIdL_IsoVL_DZ"})) return false;
+        if (!PassChannelTrigger(ch, ev)) return false;
         cut(1);
         const float pm1 = lanePtMu_[mu[0]], pe = lanePtEl_[el[0]];
         if (!((pm1 > 25.f && pe > 15.f) || (pm1 > 10.f && pe > 25.f))) return false;
     } else {
-        if (!ev.PassTrigger(TString("HLT_Mu17_TrkIsoVVL_Mu8_TrkIsoVVL_DZ_Mass3p8"))) return false;
+        if (!PassChannelTrigger(ch, ev)) return false;
         cut(1);
         if (!(lanePtMu_[mu[0]] > 20.f && lanePtMu_[mu[1]] > 10.f && lanePtMu_[mu[2]] > 10.f)) return false;
     }
@@ -670,26 +722,20 @@ bool TriLepton::SelectLane(EvtVar v, const Event &ev, float w0, Cand &c) {
     c.allOffZ = allOffZ;
     cut(3);
 
-    // truth (MC): lepton types, conversion filter with the veto (C2)
+    // truth (MC): lepton types, conversion filter with the veto (C2). In the event-loop lanes the truth
+    // only enters the conversion filter, so it is skipped there for the other samples (passConv = true).
     int category = 0; // 0 prompt, 1 conversion, 2 conversion + fake (vetoed), 3 fake, 4 type 0 present
     auto &types = c.types;
     auto &elTypeFlav = c.elTypeFlav;
     types.clear();
     elTypeFlav.clear();
-    if (!IsDATA) {
-        gens_ = GetAllGenViews(); // cached per entry by the framework
-        truthTool_.SetEvent(&gens_);
+    if (!IsDATA && (central || isConvSample_)) {
         bool conv = false, fake = false, err = false;
-        for (auto i : mu) {
-            const auto m = muons_[i];
-            const int t = truthTool_.Type(false, m.Pt(), m.Eta(), m.Phi());
-            types.push_back(t);
-        }
+        for (auto i : mu) types.push_back(LeptonType(false, i));
         for (auto i : el) {
-            const auto e = electrons_[i];
-            const int t = truthTool_.Type(true, e.Pt(), e.Eta(), e.Phi());
+            const int t = LeptonType(true, i);
             types.push_back(t);
-            elTypeFlav.emplace_back(t, static_cast<int>(e.GenPartFlav()));
+            elTypeFlav.emplace_back(t, static_cast<int>(electrons_[i].GenPartFlav()));
         }
         for (int t : types) {
             if (GenLeptonType::IsConversion(t)) conv = true;
@@ -709,7 +755,7 @@ bool TriLepton::SelectLane(EvtVar v, const Event &ev, float w0, Cand &c) {
 
     // jets cleaned from the veto leptons
     const V jes = JesVar(v), jer = JerVar(v);
-    auto idx = SelectJetIndices(jets_, JetView::JetID::TIGHT, 20.f, 2.5f, jes, jer);
+    auto idx = SelectJetIndices(jets_, TightJetSeed(jets_), JetView::JetID::NOCUT, 20.f, 2.5f, jes, jer);
     idx = RemoveOverlapIndices(jets_, idx, electrons_, c.elVeto, 0.4f);
     idx = RemoveOverlapIndices(jets_, idx, muons_, mu, 0.4f);
     c.sj = SelectJetViews(jets_, std::move(idx), jes, jer);
@@ -724,25 +770,31 @@ bool TriLepton::SelectLane(EvtVar v, const Event &ev, float w0, Cand &c) {
     const int nJ = static_cast<int>(sj.size());
     c.nJ = nJ;
     c.nB = nB;
-    {
-        int lead = -1;
-        for (int k = 0; k < nJ; ++k)
-            if (lead < 0 || sj[k].Pt() > sj[lead].Pt()) lead = k;
-        if (lead >= 0) {
-            x.v[kJet1Pt] = sj[lead].Pt(); x.has[kJet1Pt] = true;
-            x.v[kJet1Eta] = sj[lead].Eta(); x.has[kJet1Eta] = true;
-        }
+    auto &inReg = c.inReg;
+    if (!central) {
+        // event-loop lane (MC, tight, conversion filter passed): only the SR decision is used
+        // (executeEvent), which needs no MET; the lane MET is computed for the SR RNTuple entry only
+        inReg.fill(false);
+        inReg[kSR] = nJ >= 2 && nB >= 1;
+        c.anyReg = inReg[kSR];
+        c.passTrain = false;
+        if (!inReg[kSR]) return false;
+        LaneMET(v, ev, c.metPt, c.metPhi);
+        return true;
+    }
+    if (nJ > 0) { // leading jet: sj is sorted by descending lane pT (SelectJetViews)
+        x.v[kJet1Pt] = sj[0].Pt(); x.has[kJet1Pt] = true;
+        x.v[kJet1Eta] = sj[0].Eta(); x.has[kJet1Eta] = true;
     }
     x.v[kNJets] = static_cast<float>(nJ); x.has[kNJets] = true;
     x.v[kNBJets] = static_cast<float>(nB); x.has[kNBJets] = true;
     // b-tag efficiency cross-check (S1 (b)): jets of the preselected tight MC events, gen x norm x PU
     if (central && btagEffHists_ && !IsDATA && histEvt)
-        FillBTagEffHists(sj, w0 * myCorr->GetPUWeight(ev.nTrueInt(), V::nom));
+        FillBTagEffHists(sj, w0 * PUWeightCached(ev, 0));
     LaneMET(v, ev, c.metPt, c.metPhi);
     const float met = c.metPt;
     x.v[kMET] = met; x.has[kMET] = true;
 
-    auto &inReg = c.inReg;
     inReg[kSR] = nJ >= 2 && nB >= 1;
     inReg[kZFake] = nJ >= 2 && nB == 0 && onZ;
     inReg[kZG] = met < 40.f && nB == 0 && allOffZ && std::fabs(x.v[kM3l] - kMZ) < 10.f;
@@ -761,54 +813,52 @@ bool TriLepton::SelectLane(EvtVar v, const Event &ev, float w0, Cand &c) {
 // values (index 0 nominal, 1 up, 2 down; b tag: BTagLane) for the SR RNTuple weight fields.
 float TriLepton::MCWeight(const Event &ev, float w0, const Cand &c, bool allVar,
                           std::array<std::array<float, kNBTagLanes>, kNWFactors> &fv) const {
+    // The factors come from the per-event caches of HcToWABase (same values as the direct calls: the
+    // lepton SFs and the trigger SF use the nominal pT, the PU weight is lane independent, the b-tag
+    // weight depends only on the jets); the multiplication order of w is unchanged.
     for (auto &a : fv) a.fill(1.f);
     float w = w0;
-    const float pu = myCorr->GetPUWeight(ev.nTrueInt(), V::nom);
+    const float pu = PUWeightCached(ev, 0);
     w *= pu;
     fv[kWPU][0] = pu;
     if (allVar) {
-        fv[kWPU][1] = myCorr->GetPUWeight(ev.nTrueInt(), V::up);
-        fv[kWPU][2] = myCorr->GetPUWeight(ev.nTrueInt(), V::down);
+        fv[kWPU][1] = PUWeightCached(ev, 1);
+        fv[kWPU][2] = PUWeightCached(ev, 2);
     }
-    std::vector<TrigLep> tl;
     for (auto i : c.mu) {
-        const float sf = MuonIDSF(muons_[i].Eta(), muons_[i].Pt(), 0);
+        const auto m = muons_[i];
+        const float sf = MuonIDSFCached(i, m, 0);
         w *= sf;
         fv[kWMuID][0] *= sf;
         if (allVar) {
-            fv[kWMuID][1] *= MuonIDSF(muons_[i].Eta(), muons_[i].Pt(), 1);
-            fv[kWMuID][2] *= MuonIDSF(muons_[i].Eta(), muons_[i].Pt(), 2);
+            fv[kWMuID][1] *= MuonIDSFCached(i, m, 1);
+            fv[kWMuID][2] *= MuonIDSFCached(i, m, 2);
         }
-        tl.push_back({true, std::fabs(muons_[i].Eta()), muons_[i].Pt()});
     }
     for (auto i : c.el) {
         const auto e = electrons_[i];
-        const float reco = myCorr->GetElectronRECOSF(e, V::nom);
-        const float id = ElectronIDSF(e.ScEta(), e.Pt(), 0);
+        const float reco = ElectronRecoSFCached(i, e, 0);
+        const float id = ElectronIDSFCached(i, e, 0);
         w *= reco * id;
         fv[kWElReco][0] *= reco;
         fv[kWElID][0] *= id;
         if (allVar) {
-            fv[kWElReco][1] *= myCorr->GetElectronRECOSF(e, V::up);
-            fv[kWElReco][2] *= myCorr->GetElectronRECOSF(e, V::down);
-            fv[kWElID][1] *= ElectronIDSF(e.ScEta(), e.Pt(), 1);
-            fv[kWElID][2] *= ElectronIDSF(e.ScEta(), e.Pt(), 2);
+            fv[kWElReco][1] *= ElectronRecoSFCached(i, e, 1);
+            fv[kWElReco][2] *= ElectronRecoSFCached(i, e, 2);
+            fv[kWElID][1] *= ElectronIDSFCached(i, e, 1);
+            fv[kWElID][2] *= ElectronIDSFCached(i, e, 2);
         }
-        tl.push_back({false, std::fabs(e.ScEta()), e.Pt()});
     }
     const int set = c.ch == k1E2Mu ? kTrigEMu : kTrigDblMu;
-    const float trig = TrigSF(set, tl, 0);
-    w *= trig;
-    fv[kWTrig][0] = trig;
+    std::array<float, 3> trig;
+    TrigSFCached(set, muons_, c.mu, electrons_, c.el, allVar, trig);
+    w *= trig[0];
+    fv[kWTrig][0] = trig[0];
     if (allVar) {
-        fv[kWTrig][1] = TrigSF(set, tl, 1);
-        fv[kWTrig][2] = TrigSF(set, tl, 2);
+        fv[kWTrig][1] = trig[1];
+        fv[kWTrig][2] = trig[2];
     }
-    std::vector<BTagJet> bj;
-    bj.reserve(c.sj.size());
-    for (std::size_t k = 0; k < c.sj.size(); ++k)
-        bj.push_back({c.sj[k].Pt(), c.sj[k].Eta(), static_cast<int>(c.sj[k].HadronFlavour()), static_cast<bool>(c.tagged[k])});
-    BTagWeights(bj, allVar, fv[kWBTag]);
+    BTagWeightsCached(c.sj, [&](std::size_t k) { return static_cast<bool>(c.tagged[k]); }, allVar, fv[kWBTag]);
     w *= fv[kWBTag][kBTagNom];
     if (!allVar)
         for (int f = 0; f < kNWFactors; ++f)
@@ -851,12 +901,9 @@ void TriLepton::SetTreeBase(const Cand &c) {
         tv_.lepIsTight.push_back((elBits_[c.el[a]] & kTight) != 0);
     }
     if (tv_.lepPt.size() != 3) throw SKNano::LogicError("[TriLepton] SR RNTuple entry without 3 leptons");
-    std::vector<std::size_t> order(c.sj.size());
-    for (std::size_t k = 0; k < order.size(); ++k) order[k] = k;
-    std::stable_sort(order.begin(), order.end(),
-                     [&](std::size_t a, std::size_t b) { return c.sj[a].Pt() > c.sj[b].Pt(); });
+    // c.sj is already sorted by descending lane pT (SelectJetViews; a stable re-sort is the identity)
     tv_.jetPt.clear(); tv_.jetEta.clear(); tv_.jetPhi.clear(); tv_.jetMass.clear(); tv_.jetIsB.clear();
-    for (std::size_t k : order) {
+    for (std::size_t k = 0; k < c.sj.size(); ++k) {
         const auto j = c.sj[k];
         tv_.jetPt.push_back(j.Pt());
         tv_.jetEta.push_back(j.Eta());
@@ -887,7 +934,7 @@ void TriLepton::FillTrain(const Event &ev, float w0, const Cand &c) {
     tv_.allTight = c.allTight;
     tv_.passSR = c.inReg[kSR];
     // generator x xsec x lumi x PU only (no SFs: the classifier must not depend on them)
-    tv_.wGenPU = w0 * myCorr->GetPUWeight(ev.nTrueInt(), V::nom);
+    tv_.wGenPU = w0 * PUWeightCached(ev, 0);
     // fake weight with the Central 2024 rates (as the data Nonprompt lane); 1 for all-tight events
     float fw = 1.f;
     if (!c.allTight) {
@@ -981,6 +1028,10 @@ void TriLepton::ProcessCentral(const Event &ev, float w0, const Cand &c) {
 
 void TriLepton::executeEvent() {
     Event ev = GetEvent();
+    ResetEventCaches();
+    trigEMu_ = trigDblMu_ = -1;
+    truthReady_ = false;
+    metNomReady_ = false;
     if (lumi_ < 0.f) lumi_ = IsDATA ? 1.f : ev.GetTriggerLumi("Full");
     const float w0 = IsDATA ? 1.f : MCweight() * lumi_;
 
@@ -1009,6 +1060,7 @@ void TriLepton::executeEvent() {
     jets_ = GetAllJetViews();
     if (!PassEventFilters(jets_, ev)) return;
     if (!PassJetVetoMap(jets_, "jetvetomap")) return;
+    if (!IsDATA) gens_ = GetAllGenViews(); // truth and signal matching (cached per entry by the framework)
 
     Cand &c = cand_;
     if (SelectLane(EvtVar::Central, ev, w0, c)) {

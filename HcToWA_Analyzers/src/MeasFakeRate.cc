@@ -190,7 +190,7 @@ void MeasFakeRate::ComputeKin(const Mode &m, const std::vector<std::size_t> &lep
     const float phi0 = m.muon ? muons_[lep[0]].Phi() : electrons_[lep[0]].Phi();
     if (lane < 0 || IsJetLane(lane)) {
         const V jes = lane < 0 ? V::nom : JesVar(lane), jer = lane < 0 ? V::nom : JerVar(lane);
-        auto idx = SelectJetIndices(jets_, JetView::JetID::TIGHT, 20.f, 2.5f, jes, jer);
+        auto idx = SelectJetIndices(jets_, TightJetSeed(jets_), JetView::JetID::NOCUT, 20.f, 2.5f, jes, jer);
         idx = RemoveOverlapIndices(jets_, idx, electrons_, elLoose_, 0.4f);
         idx = RemoveOverlapIndices(jets_, idx, muons_, muLoose_, 0.4f);
         const auto sj = SelectJetViews(jets_, std::move(idx), jes, jer);
@@ -243,6 +243,7 @@ void MeasFakeRate::ComputeKin(const Mode &m, const std::vector<std::size_t> &lep
 
 void MeasFakeRate::executeEvent() {
     Event ev = GetEvent();
+    ResetEventCaches();
     // 1. Trigger decision first (most data events fail the prescaled paths).
     bool any = false;
     for (Mode *m : {&mu_, &el_}) {
