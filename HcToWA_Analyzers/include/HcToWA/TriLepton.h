@@ -91,8 +91,11 @@
 //     lumi, event, the object fields above, and
 //       nTight (int), allTight (bool), passSR (bool: the event is in SR_<CH>_Central, i.e. all
 //         tight, conversion filter passed, N_b >= 1),
-//       weight_genpu (float) = MCweight (sign x xsec / sum of signs) x lumi x PU (nominal) only: no
-//         lepton, trigger or b-tag SFs (user decision),
+//       weight_genpu (float) = MCweight (sign x xsec / sum of signs) x lumi x PU (nominal) x prescale
+//         only: no lepton, trigger or b-tag SFs (user decision); it includes the prescale factor N,
+//       prescale (int) = N: per-sample training prescale (data/TrainTreePrescale.yaml, key MCSample or
+//         MCSample without "Skim_TriLep_", default 1): an event is kept iff N == 1 or
+//         splitmix64(event) % N == 0 (decorrelated from the k-fold event % 5); Train_<CH> only,
 //       weight_fake (float) = -prod(-f / (1 - f)) over the loose-not-tight leptons with the Central
 //         2024 rates of the data Nonprompt lane (fakerate_HcToWA.json, f at |eta| (electron |eta_SC|)
 //         and pT_corr); 1 for all-tight events (not the -1 of the empty product),
@@ -235,6 +238,7 @@ private:
     bool srTree_ = false, runSyst_ = false, btagEffHists_ = false, isSignal_ = false; //!
     bool trainTree_ = false; //!
     bool quantObj_ = false;  //!
+    int trainPrescale_ = 1;  //! Train_<CH> prescale N (data/TrainTreePrescale.yaml), RNTuple field prescale
     bool dygPhase_ = false; //! current event in the DYG generator phase space
     std::unique_ptr<SystematicHelper> systHelper_; //!
     std::vector<EvtVar> activeEvtVars_;            //! Central first

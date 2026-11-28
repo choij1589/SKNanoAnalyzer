@@ -1,0 +1,78 @@
+# Prescale N of the TriLepton training RNTuples Train_<CH> (flag TrainTree; ChargedHiggsAnalysisV4
+# docs/PLAN_ParticleNet.md, docs/PLAN_Optimization.md, 2026-11-28): the background statistics of the
+# training need not be complete, so the training trees of the large samples can be capped.
+#
+# An event enters Train_<CH> iff N == 1 or splitmix64(event number) % N == 0 (deterministic, and
+# decorrelated from the k-fold assignment event % 5 of PLAN_ParticleNet P8). The field `prescale` = N
+# is stored and weight_genpu includes the factor N (weight_genpu = gen x xsec x lumi x PU x N).
+# The prescale applies to Train_<CH> only, never to the SR_* RNTuples or the histograms.
+#
+# Keys: the sample name as the analyzer sees it (MCSample, e.g. Skim_TriLep_WZto3LNu) or that name
+# without the "Skim_TriLep_" prefix (as listed here); the full name takes precedence. Samples not
+# listed use `default`. N: integer >= 1 (1 = no cap). All 1 until the first KNU test gives the
+# per-sample Train counts.
+default: 1
+samples:
+  DYGto2LG_1J_MLL4to50: 1
+  DYGto2LG_1J_MLL50_PTG100toInf: 1
+  DYGto2LG_1J_MLL50_PTG200toInf: 1
+  DYGto2LG_1J_MLL50_PTG400toInf: 1
+  DYGto2LG_1J_MLL50_PTG600toInf: 1
+  DYGto2LG_1J_MLL50toInf: 1
+  DYto2E_2J_MLL10to50: 1
+  DYto2E_2J_MLL50toInf: 1
+  DYto2Mu_2J_MLL10to50: 1
+  DYto2Mu_2J_MLL50toInf: 1
+  DYto2Tau_2J_MLL10to50: 1
+  DYto2Tau_2J_MLL50toInf: 1
+  TTG_1J: 1
+  TTG_1J_PTG100toInf: 1
+  TTG_1J_PTG200toInf: 1
+  TTLJ_powheg: 1
+  TTLL_powheg: 1
+  TTTT: 1
+  TTToHcToWAToMuMu-MHc130_MA100: 1
+  TTToHcToWAToMuMu-MHc130_MA105: 1
+  TTToHcToWAToMuMu-MHc130_MA110: 1
+  TTToHcToWAToMuMu-MHc130_MA115: 1
+  TTToHcToWAToMuMu-MHc130_MA120: 1
+  TTToHcToWAToMuMu-MHc130_MA125: 1
+  TTToHcToWAToMuMu-MHc130_MA15: 1
+  TTToHcToWAToMuMu-MHc130_MA20: 1
+  TTToHcToWAToMuMu-MHc130_MA25: 1
+  TTToHcToWAToMuMu-MHc130_MA30: 1
+  TTToHcToWAToMuMu-MHc130_MA35: 1
+  TTToHcToWAToMuMu-MHc130_MA40: 1
+  TTToHcToWAToMuMu-MHc130_MA45: 1
+  TTToHcToWAToMuMu-MHc130_MA50: 1
+  TTToHcToWAToMuMu-MHc130_MA55: 1
+  TTToHcToWAToMuMu-MHc130_MA60: 1
+  TTToHcToWAToMuMu-MHc130_MA65: 1
+  TTToHcToWAToMuMu-MHc130_MA70: 1
+  TTToHcToWAToMuMu-MHc130_MA75: 1
+  TTToHcToWAToMuMu-MHc130_MA80: 1
+  TTToHcToWAToMuMu-MHc130_MA85: 1
+  TTToHcToWAToMuMu-MHc130_MA90: 1
+  TTToHcToWAToMuMu-MHc130_MA95: 1
+  VBFHtoZZto4L_M125: 1
+  WWW: 1
+  WWZ: 1
+  WZZ: 1
+  WZto3LNu: 1
+  WZto3LNu_1J_amcatnloFXFX: 1
+  WminusHtoNonbb_M125: 1
+  WplusHtoNonbb_M125: 1
+  ZHtoNonbb_M125: 1
+  ZZZ: 1
+  ZZto4L: 1
+  ggHtoZZto4L_M125: 1
+  tHW: 1
+  tHq: 1
+  tWZ_thadWlep: 1
+  tWZ_tlepWhad: 1
+  tWZ_tlepWlep: 1
+  tZq: 1
+  ttHtoNonbb_M125: 1
+  ttWtoLNu: 1
+  ttZtoLL_MLL4to50: 1
+  ttZtoLL_MLL50toInf: 1

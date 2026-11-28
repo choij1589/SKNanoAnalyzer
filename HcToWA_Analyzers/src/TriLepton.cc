@@ -8,6 +8,8 @@
 #include <cstdlib>
 #include <iostream>
 
+#include <yaml-cpp/yaml.h>
+
 namespace {
 
 const char *kChName[TriLepton::kNCh] = {"1E2MU", "3MU"};
@@ -42,6 +44,15 @@ constexpr float kMZ = 91.2f;
 constexpr std::size_t kQuantBits = 16;
 constexpr float kQuantEta = 2.5f;
 constexpr float kQuantPhi = 3.14159265f; // float(pi)
+
+// 64-bit mix of the event number (splitmix64 finalizer) for the training prescale: its residues are
+// decorrelated from event % 5 (the k-fold assignment of PLAN_ParticleNet P8)
+std::uint64_t SplitMix64(std::uint64_t x) {
+    x += 0x9E3779B97F4A7C15ULL;
+    x = (x ^ (x >> 30)) * 0xBF58476D1CE4E5B9ULL;
+    x = (x ^ (x >> 27)) * 0x94D049BB133111EBULL;
+    return x ^ (x >> 31);
+}
 
 TLorentzVector P4(float pt, float eta, float phi, float m) {
     TLorentzVector v;
@@ -263,6 +274,22 @@ void TriLepton::BindObjectFields(AnalyzerCore::RNTupleHandle &h) {
 
 // Training RNTuples Train_<CH> (TrainTree, MC, Central lane; PLAN_ParticleNet P1).
 void TriLepton::BookTrainTrees() {
+    // per-sample prescale (data/TrainTreePrescale.yaml): MCSample, else MCSample without "Skim_TriLep_"
+    const std::string yaml = ModuleDataPath("TrainTreePrescale.yaml");
+    const YAML::Node cfg = YAML::LoadFile(yaml);
+    const std::string sample = MCSample.Data();
+    const std::string skimPrefix = "Skim_TriLep_";
+    const std::string bare = sample.rfind(skimPrefix, 0) == 0 ? sample.substr(skimPrefix.size()) : sample;
+    const YAML::Node samples = cfg["samples"];
+    YAML::Node node;
+    std::string key = "default";
+    if (samples && samples[sample]) { node = samples[sample]; key = sample; }
+    else if (samples && samples[bare]) { node = samples[bare]; key = bare; }
+    else node = cfg["default"];
+    const int n = node ? node.as<int>() : 1;
+    if (n < 1) throw SKNano::ConfigError("[TriLepton] invalid training prescale " + std::to_string(n) + " (" + key + ")");
+    trainPrescale_ = n;
+    cout << "[TriLepton] training prescale " << trainPrescale_ << " (" << key << ", " << yaml << ")" << endl;
     for (int ch = 0; ch < kNCh; ++ch) {
         if ((ch == k1E2Mu && !run1E2Mu_) || (ch == k3Mu && !run3Mu_)) continue;
         const std::string name = std::string("Train_") + kChName[ch];
@@ -274,7 +301,7 @@ void TriLepton::BookTrainTrees() {
         BindObjectFields(h);
         h.Field("nTight", tv_.nTight).Field("allTight", tv_.allTight).Field("passSR", tv_.passSR)
             .Field("weight_genpu", tv_.wGenPU).Field("weight_fake", tv_.wFake).Field("category", tv_.category)
-            .Field("lep_genType", tv_.lepGenType);
+            .Field("lep_genType", tv_.lepGenType).Field("prescale", trainPrescale_);
         if (isSignal_) h.Field("matchedPair", tv_.matchedPair);
         cout << "[TriLepton] training RNTuple " << name << endl;
     }
@@ -760,8 +787,9 @@ void TriLepton::FillTrain(const Event &ev, float w0, const Cand &c) {
     tv_.nTight = nTight;
     tv_.allTight = c.allTight;
     tv_.passSR = c.inReg[kSR];
-    // generator x xsec x lumi x PU only (no SFs: the classifier must not depend on them)
-    tv_.wGenPU = w0 * PUWeightCached(ev, 0);
+    // generator x xsec x lumi x PU only (no SFs: the classifier must not depend on them), x the training
+    // prescale N (x 1.f is exact: unchanged for N = 1)
+    tv_.wGenPU = w0 * PUWeightCached(ev, 0) * static_cast<float>(trainPrescale_);
     // fake weight with the Central 2024 rates (as the data Nonprompt lane); 1 for all-tight events
     float fw = 1.f;
     if (!c.allTight) {
@@ -881,7 +909,11 @@ void TriLepton::executeEvent() {
     if (SelectLane(EvtVar::Central, ev, w0, c)) {
         if (isSignal_ && ((srTree_ && c.inReg[kSR]) || c.passTrain)) FindGenAMuons();
         if (c.anyReg) ProcessCentral(ev, w0, c);
-        if (c.passTrain) FillTrain(ev, w0, c);
+        // training prescale (Train_<CH> only)
+        if (c.passTrain && (trainPrescale_ == 1 ||
+                            SplitMix64(static_cast<std::uint64_t>(event.get())) %
+                                    static_cast<std::uint64_t>(trainPrescale_) == 0))
+            FillTrain(ev, w0, c);
     }
 
     // event-loop variations: SR RNTuples only (MC, SRTree + RunSyst)
