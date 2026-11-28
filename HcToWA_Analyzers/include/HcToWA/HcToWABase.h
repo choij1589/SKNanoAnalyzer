@@ -72,6 +72,12 @@ protected:
     bool PassElectronTriggerEmulation(const ElectronView &electron,
                                       std::size_t rawIdx, float rho) const;
 
+    // Analysis RNTuples (TriLepton SR / Train, TnP producers): ZSTD level 5 instead of the framework
+    // default LZ4 level 1 (ChargedHiggsAnalysisV4 PLAN_Optimization O2; content identical). The skims
+    // (SnapshotSelectedInput) do not go through this path.
+    RNTupleHandle BookAnalysisRNTuple(const std::string &name,
+                                      RNTupleOutputProfile profile = RNTupleOutputProfile::Fast);
+
     // Event filters (noise filters + ecalBadCalibFilter for 2024).
     bool PassEventFilters(const JetViewCollection &jets, const Event &ev);
 

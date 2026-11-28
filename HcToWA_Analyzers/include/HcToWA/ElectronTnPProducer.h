@@ -21,7 +21,7 @@
 // - pT is the NanoAOD pT (L4); *_cor is the EGM-corrected pT.
 // - MC: gen matching to prompt status-1 electrons (dR < 0.2, smallest
 //   relative pT difference), genWeight, PU weight, weight as for muons.
-// Output: RNTuple "electron/Events" (key electron_Events), histograms TnP/*.
+// Output: RNTuple "electron/Events" (key electron_Events; ZSTD-5), histograms TnP/*.
 
 #include <HcToWA/HcToWABase.h>
 

@@ -194,6 +194,13 @@ public:
         // after Field()/MakeField() and before the first Fill().
         RNTupleHandle &SetHalfPrecision(std::string_view name);
 
+        // On-disk compression of this RNTuple (default: LZ4 level 1, the fast
+        // path below).  Call it before the first Fill().  Local patch
+        // (HcToWA_Run3, 2026-11-28): ZSTD level 5 for the analysis RNTuples.
+        RNTupleHandle &SetCompression(
+            ROOT::RCompressionSetting::EAlgorithm::EValues algorithm,
+            int level);
+
         RNTupleHandle &Set(const TString &name, float value);
         RNTupleHandle &Set(const TString &name, double value);
         RNTupleHandle &Set(const TString &name, int value);
@@ -803,6 +810,9 @@ protected:
     void FillRNTuple(const std::string &ntupleName);
     void MarkRNTupleFieldHalfPrecision(const std::string &ntupleName,
                                        const std::string &fieldName);
+    void SetRNTupleCompression(
+        const std::string &ntupleName,
+        ROOT::RCompressionSetting::EAlgorithm::EValues algorithm, int level);
     std::uint64_t GetRNTupleEntries(const std::string &ntupleName) const;
     bool HasRNTupleOutput(std::string_view name) const noexcept;
     void FinalizeRNTuples();

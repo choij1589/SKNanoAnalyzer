@@ -65,7 +65,7 @@ void MuonTnPProducer::initializeAnalyzer() {
     if (!IsDATA) wNorm_ = (sumW != 0.f) ? sumSign / sumW : 1.f;
     cout << "[MuonTnPProducer] weight normalisation sumSign/sumW = " << wNorm_ << endl;
 
-    out_ = Output().Book("muon/Events");
+    out_ = BookAnalysisRNTuple("muon/Events"); // ZSTD-5 (PLAN_Optimization O2)
     auto &r = r_;
     out_.Field("run", r.run).Field("lumi", r.lumi).Field("event", r.event)
         .Field("nPV", r.nPV).Field("nPVsGood", r.nPVsGood).Field("rho", r.rho)
