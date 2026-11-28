@@ -261,7 +261,8 @@ void MeasFakeRate::executeEvent() {
         pu_[1] = promptMC_ ? myCorr->GetPUWeight(ev.nTrueInt(), V::up) : pu_[0];
         pu_[2] = promptMC_ ? myCorr->GetPUWeight(ev.nTrueInt(), V::down) : pu_[0];
         // No top pT reweighting in the search analysis (user 2026-11-27).
-        w0 = MCweight() * lumi_ * pu_[0];
+        wGenLumi_ = MCweight() * lumi_;
+        w0 = wGenLumi_ * pu_[0];
     }
     if (doMu_) mu_.cutflow.Fill(0., w0);
     if (doEl_) el_.cutflow.Fill(0., w0);
@@ -409,7 +410,10 @@ void MeasFakeRate::RunMode(Mode &m, const Event &ev, float w0) {
         if (!m.muon && l >= kMuEnUp && l <= kMuResDown) continue;  // except MET, negligible without muons
         Kin kl = k;
         ComputeKin(m, lep, l, ev, kl);
-        const float wl = l == kPUUp ? w0 * pu_[1] / pu_[0] : (l == kPUDown ? w0 * pu_[2] / pu_[0] : w0);
+        // w0 holds pu[0]: w0 * pu[k] / pu[0] (as before); for pu[0] = 0 (w0 = 0) that is 0/0 = NaN, so the
+        // lane weight is then MCweight x lumi x pu[k] directly.
+        auto puLane = [&](int k) { return pu_[0] != 0.f ? w0 * pu_[k] / pu_[0] : wGenLumi_ * pu_[k]; };
+        const float wl = l == kPUUp ? puLane(1) : (l == kPUDown ? puLane(2) : w0);
         if (!PassSel(kNom, kl)) continue;
         for (int p = 0; p < nP; ++p) {
             const Path &path = m.paths[p];

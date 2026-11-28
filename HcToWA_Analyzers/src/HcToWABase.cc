@@ -34,10 +34,9 @@ void HcToWABase::initializeAnalyzer() {
     bTagWP = myCorr->GetBTaggingWP(JetTagging::JetFlavTagger::ParT,
                                    JetTagging::JetFlavTaggerWP::Medium);
     isTTPowheg = !IsDATA && MCSample.Contains("TT") && MCSample.Contains("powheg");
-    if (!IsDATA) {
-        LoadIDScaleFactors();
-        LoadTriggerEfficiencies();
-    }
+    // The lepton ID SF and trigger-efficiency maps are opt-in (LoadIDScaleFactors,
+    // LoadTriggerEfficiencies): only the analyzers that apply them (DiLepton, TriLepton) load them,
+    // not the producers of those maps (TnP, MeasTrigEff) or the analyzers that never use them.
     cout << "[HcToWABase] UParT Medium WP = " << bTagWP
          << ", TT powheg = " << isTTPowheg << endl;
 }
@@ -342,12 +341,14 @@ const char *IDSFValType(int var) { return var == 1 ? "sfup" : (var == 2 ? "sfdow
 
 float HcToWABase::MuonIDSF(float eta, float pt, int var) const {
     if (IsDATA) return 1.f;
+    if (!idSFMuon) throw SKNano::LogicError("[HcToWABase] lepton ID SFs not loaded (LoadIDScaleFactors)");
     return static_cast<float>(idSFMuon->evaluate({static_cast<double>(eta), static_cast<double>(pt),
                                                   std::string(IDSFValType(var))}));
 }
 
 float HcToWABase::ElectronIDSF(float scEta, float pt, int var) const {
     if (IsDATA) return 1.f;
+    if (!idSFElectron) throw SKNano::LogicError("[HcToWABase] lepton ID SFs not loaded (LoadIDScaleFactors)");
     return static_cast<float>(idSFElectron->evaluate({static_cast<double>(scEta), static_cast<double>(pt),
                                                       std::string(IDSFValType(var))}));
 }
@@ -376,16 +377,7 @@ void HcToWABase::LoadTriggerEfficiencies() {
                   trigSet->at("EMu_Mu23Leg"), trigSet->at("EMu_Mu8Leg")};
     trigLegEl_ = {trigSet->at("EMu_Ele23Leg"), trigSet->at("EMu_Ele12Leg")};
     trigPair_ = trigSet->at("PairFilter");
-    trigClosure_.fill(0.);
-    try {
-        const auto c = trigSet->at("TrigClosure");
-        trigClosure_[kTrigDblMu] = c->evaluate({std::string("DblMu")});
-        trigClosure_[kTrigEMu] = c->evaluate({std::string("EMu")});
-    } catch (const std::exception &) {
-        // no closure term yet
-    }
-    cout << "[HcToWABase] trigger efficiencies from " << path << " (closure term DblMu "
-         << trigClosure_[kTrigDblMu] << ", EMu " << trigClosure_[kTrigEMu] << ")" << endl;
+    cout << "[HcToWABase] trigger efficiencies from " << path << endl;
 }
 
 namespace {
@@ -398,6 +390,7 @@ double Clamp01(double x) { return std::min(std::max(x, 0.), 1.); }
 } // namespace
 
 double HcToWABase::TrigEff(int set, const std::vector<TrigLep> &leps, bool data, int var) const {
+    if (!trigSet) throw SKNano::LogicError("[HcToWABase] trigger efficiencies not loaded (LoadTriggerEfficiencies)");
     const std::string vt = TrigValType(data, var);
     // per relevant lepton: probability of the high (tight) and low (loose) leg, pLo >= pHi
     std::vector<double> pHi, pLo;
@@ -450,6 +443,7 @@ float HcToWABase::TrigSF(int set, const std::vector<TrigLep> &leps, int var) con
     if (var == 0) return static_cast<float>(sf0);
     const double m = TrigEff(set, leps, false, var);
     const double sf = m > 0. ? TrigEff(set, leps, true, var) / m : sf0;
-    const double rel = std::hypot(sf / sf0 - 1., trigClosure_[set]);
+    // symmetric: the relative shift of the varied SF, applied up (var 1) or down (var 2)
+    const double rel = std::fabs(sf / sf0 - 1.);
     return static_cast<float>(sf0 * (var == 1 ? 1. + rel : 1. - rel));
 }

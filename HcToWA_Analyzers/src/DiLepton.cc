@@ -72,6 +72,10 @@ DiLepton::~DiLepton() {}
 // ---------------------------------------------------------------------------
 void DiLepton::initializeAnalyzer() {
     HcToWABase::initializeAnalyzer();
+    if (!IsDATA) {
+        LoadIDScaleFactors();
+        LoadTriggerEfficiencies();
+    }
 
     channels_[kDIMU].enabled = HasFlag("RunDiMu");
     channels_[kEMU].enabled = HasFlag("RunEMu");

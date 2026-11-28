@@ -96,7 +96,8 @@ protected:
     // Our lepton ID scale factors (tag and probe, 2024; ChargedHiggsAnalysisV4
     // LeptonID/python/makeSFJson.py): data/2024/LeptonID/{muon,electron}_ID_HcToWA.json,
     // looked up at the corrected pT (muons: signed eta; electrons: supercluster eta).
-    // var: 0 nominal, 1 up, 2 down (total uncertainty). MC only; 1 for data.
+    // var: 0 nominal, 1 up, 2 down (total uncertainty). MC only; 1 for data. Opt-in: an analyzer
+    // that applies them calls LoadIDScaleFactors() in its initializeAnalyzer (MC).
     void LoadIDScaleFactors();
     float MuonIDSF(float eta, float pt, int var) const;
     float ElectronIDSF(float scEta, float pt, int var) const;
@@ -110,8 +111,9 @@ protected:
     //   DblMu: one muon passes Mu17 and a different one Mu8; x DZ (= DZ_Mass3p8)
     //   EMu:   (muon Mu23 and electron Ele12) or (muon Mu8 and electron Ele23); x DZ
     // SF = eff_data / eff_MC. var 1 (up): all data efficiencies up and MC down, var 2 the
-    // opposite (one nuisance per path set, T3); the MC closure term (correction "TrigClosure",
-    // if present) is added in quadrature to the relative variation.
+    // opposite (one nuisance per path set, T3); the relative shift |SF_var / SF - 1| is applied
+    // symmetrically (SF (1 +- shift)). No MC closure term (LOG_Trigger). Opt-in:
+    // LoadTriggerEfficiencies() in the analyzer's initializeAnalyzer (MC).
     struct TrigLep { bool muon; float absEta; float pt; };
     enum TrigSet : int { kTrigDblMu = 0, kTrigEMu, kNTrigSets };
     void LoadTriggerEfficiencies();
@@ -135,7 +137,6 @@ protected:
     std::array<correction::Correction::Ref, 4> trigLegMu_;  //! DblMu17, DblMu8, EMu23, EMu8
     std::array<correction::Correction::Ref, 2> trigLegEl_;  //! EMu Ele23, Ele12
     correction::Correction::Ref trigPair_;                  //!
-    std::array<double, kNTrigSets> trigClosure_{};          //!
     std::array<Hist2DHandle, 3> btagEffDen_, btagEffNum_;   //! flavour 0, 4, 5
 };
 

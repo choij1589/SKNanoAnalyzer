@@ -101,6 +101,7 @@ private:
     int nCls_ = 1;                     //!
     float lumi_ = -1.f;                //!
     std::array<float, 3> pu_{};        //! nom, up, down
+    float wGenLumi_ = 0.f;             //! MCweight x lumi (MC)
     Mode mu_, el_;                     //!
     MuonViewCollection muons_;         //!
     ElectronViewCollection electrons_; //!

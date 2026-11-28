@@ -104,6 +104,9 @@
 //     gen x norm x PU (PLAN_Signal S1 (b), cross-check of DiLepton MeasBTagEff).
 // With the flags off the histogram output is unchanged; SRTree object fields and TrainTree
 // (2026-11-28) leave the histograms unchanged.
+// Efficiency (ChargedHiggsAnalysisV4 docs/PLAN_Optimization.md, 2026-11-28): the SR_* / Train_* RNTuples
+// use the Sparse output profile (4 MB clusters instead of 64 MB: memory); a lepton-count pre-check
+// (loose ID, |eta|, largest lane pT) runs before the event filters and the lanes (PassLeptonPreCheck).
 
 #include <HcToWA/GenLeptonType.h>
 #include <HcToWA/HcToWABase.h>
@@ -214,6 +217,7 @@ private:
         AnalyzerCore::RNTupleHandle handle;
     };
 
+    bool PassLeptonPreCheck() const;
     bool SelectLane(EvtVar v, const Event &ev, float w0, Cand &c);
     void ProcessCentral(const Event &ev, float w0, const Cand &c);
     float MCWeight(const Event &ev, float w0, const Cand &c, bool allVar,
@@ -239,6 +243,7 @@ private:
     bool dygPhase_ = false; //! current event in the DYG generator phase space
     std::unique_ptr<SystematicHelper> systHelper_; //!
     std::vector<EvtVar> activeEvtVars_;            //! Central first
+    std::vector<EvtVar> preMuVars_, preElVars_;    //! lepton variations of the evaluated lanes (pre-check)
     std::array<std::vector<TreeLane>, kNCh> treeLanes_; //! [0] = Central (MC) / Nonprompt (data)
     std::array<std::vector<WField>, kNCh> wFields_;     //! MC Central weight fields
     std::array<AnalyzerCore::RNTupleHandle, kNCh> trainTrees_; //! Train_<CH> (TrainTree)

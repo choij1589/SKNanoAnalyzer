@@ -155,6 +155,8 @@ void TriLepton::initializeAnalyzer() {
         throw SKNano::ConfigError("[TriLepton] RunSyst only acts on the SR RNTuples: add SRTree");
 
     if (!IsDATA) {
+        LoadIDScaleFactors();
+        LoadTriggerEfficiencies();
         LoadBTagCorrections();
         isDY2J_ = MCSample.Contains("DYto2") && MCSample.Contains("_2J_");
         const bool isDYG = MCSample.Contains("DYGto2LG");
@@ -230,6 +232,12 @@ void TriLepton::initializeAnalyzer() {
     if (btagEffHists_) BookBTagEffHists();
     if (srTree_) BookTrees();
     if (trainTree_) BookTrainTrees();
+    // lepton-count pre-check (C1): the lepton variations of the event-loop lanes that are evaluated
+    if (srTree_ && runSyst_ && !IsDATA)
+        for (std::size_t li = 1; li < activeEvtVars_.size(); ++li) {
+            if (IsMuonVar(activeEvtVars_[li])) preMuVars_.push_back(activeEvtVars_[li]);
+            if (IsElectronVar(activeEvtVars_[li])) preElVars_.push_back(activeEvtVars_[li]);
+        }
     cout << "[TriLepton] 1E2Mu " << run1E2Mu_ << ", 3Mu " << run3Mu_ << ", conversion sample " << isConvSample_
          << ", DY 2J " << isDY2J_ << ", stitch max " << stitchMax_ << (IsDATA ? ", data: SR blinded" : "")
          << ", SRTree " << srTree_ << ", TrainTree " << trainTree_ << ", RunSyst " << runSyst_
@@ -282,7 +290,7 @@ void TriLepton::BookTrees() {
             // nonprompt sideband only: the tight SR data stay blinded
             TreeLane l;
             l.name = "Nonprompt";
-            l.handle = BookRNTuple(prefix + l.name);
+            l.handle = BookRNTuple(prefix + l.name, RNTupleOutputProfile::Sparse);
             bindBase(l.handle);
             for (int k = 0; k < kNNonpromptLanes - 1; ++k) l.handle.Field(kNonpromptField[k], tv_.wVar[k]);
             lanes.push_back(std::move(l));
@@ -316,7 +324,7 @@ void TriLepton::BookTrees() {
             throw SKNano::LogicError("[TriLepton] too many weight fields");
         TreeLane central;
         central.name = "Central";
-        central.handle = BookRNTuple(prefix + central.name);
+        central.handle = BookRNTuple(prefix + central.name, RNTupleOutputProfile::Sparse);
         bindBase(central.handle);
         for (std::size_t k = 0; k < wf.size(); ++k) central.handle.Field(wf[k].name, tv_.wVar[k]);
         if (isSignal_) {
@@ -328,7 +336,7 @@ void TriLepton::BookTrees() {
             TreeLane l;
             l.var = el.first;
             l.name = el.second;
-            l.handle = BookRNTuple(prefix + l.name);
+            l.handle = BookRNTuple(prefix + l.name, RNTupleOutputProfile::Sparse);
             bindBase(l.handle);
             if (isSignal_) l.handle.Field("matchedPair", tv_.matchedPair);
             lanes.push_back(std::move(l));
@@ -356,7 +364,7 @@ void TriLepton::BookTrainTrees() {
         if ((ch == k1E2Mu && !run1E2Mu_) || (ch == k3Mu && !run3Mu_)) continue;
         const std::string name = std::string("Train_") + kChName[ch];
         auto &h = trainTrees_[ch];
-        h = BookRNTuple(name);
+        h = BookRNTuple(name, RNTupleOutputProfile::Sparse);
         h.Field("mass1", tv_.mass1).Field("mass2", tv_.mass2).Field("pT1", tv_.pT1).Field("pT2", tv_.pT2)
             .Field("nJets", tv_.nJets).Field("nBJets", tv_.nBJets).Field("run", tv_.run).Field("lumi", tv_.lumi)
             .Field("event", tv_.event);
@@ -488,6 +496,37 @@ void TriLepton::LaneMET(EvtVar v, const Event &ev, float &pt, float &phi) const 
     const double py = raw.Py() + z1.Py() + z2.Py() + z3.Py();
     pt = static_cast<float>(std::hypot(px, py));
     phi = static_cast<float>(std::atan2(py, px));
+}
+
+// ---------------------------------------------------------------------------
+// Lepton-count pre-check (PLAN_Optimization C1): a necessary condition for SelectLane to find a channel
+// in any lane this job evaluates (Central and the event-loop lanes of RunSyst). The loose ID bits and
+// |eta| are lane independent; the pT is the largest lane pT of the lepton (muons > 10 GeV; the e mu mu
+// electron needs > 15 GeV in its lane). An event failing it has no channel in any lane, so it fills
+// nothing anywhere and skips the event filters, the jet veto map (JEC/JER and JetID of all jets) and
+// the lanes. The corrections are deterministic per event (counter-based / per-event seeds), so the
+// other events are unchanged.
+bool TriLepton::PassLeptonPreCheck() const {
+    int nMu = 0;
+    for (std::size_t i = 0; i < muBits_.size(); ++i) {
+        if (!(muBits_[i] & kLoose)) continue;
+        const auto m = muons_[i];
+        if (!(std::fabs(m.Eta()) < 2.4f)) continue;
+        bool above = m.Pt() > 10.f;
+        for (std::size_t k = 0; k < preMuVars_.size() && !above; ++k) above = MuPtVar(m, preMuVars_[k]) > 10.f;
+        if (above) ++nMu;
+    }
+    if (run3Mu_ && nMu >= 3) return true;
+    if (!run1E2Mu_ || nMu < 2) return false;
+    for (std::size_t i = 0; i < elBits_.size(); ++i) {
+        if (!(elBits_[i] & kLoose)) continue;
+        const auto e = electrons_[i];
+        if (!(std::fabs(e.Eta()) < 2.5f)) continue;
+        if (e.Pt() > 15.f) return true;
+        for (const EvtVar v : preElVars_)
+            if (ElPtVar(e, v) > 15.f) return true;
+    }
+    return false;
 }
 
 // ---------------------------------------------------------------------------
@@ -958,14 +997,18 @@ void TriLepton::executeEvent() {
         dygPhase_ = GenPhotonInDYGPhaseSpace();
     }
 
-    jets_ = GetAllJetViews();
-    if (!PassEventFilters(jets_, ev)) return;
-    if (!PassJetVetoMap(jets_, "jetvetomap")) return;
-
+    // leptons and the lepton-count pre-check (C1) before the event filters and the jet veto map; the
+    // stitching and the generator-photon diagnostics above stay before it (no other fill happens before
+    // SelectLane, which fills nothing for an event without a channel)
     muons_ = GetAllMuonViews();
     electrons_ = GetAllElectronViews();
     EvaluateMuonIDs(muons_, muBits_);
     EvaluateElectronIDs(electrons_, Rho_fixedGridRhoFastjetAll, elBits_);
+    if (!PassLeptonPreCheck()) return;
+
+    jets_ = GetAllJetViews();
+    if (!PassEventFilters(jets_, ev)) return;
+    if (!PassJetVetoMap(jets_, "jetvetomap")) return;
 
     Cand &c = cand_;
     if (SelectLane(EvtVar::Central, ev, w0, c)) {
