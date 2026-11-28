@@ -39,12 +39,6 @@ public:
   std::unique_ptr<ROOT::RNTupleWriter> writer;
   std::unordered_map<std::string, FieldBinding> fields;
   std::vector<std::string> halfPrecisionFields;
-  struct Quantization {
-    std::string field;
-    std::size_t nBits;
-    double minValue, maxValue;
-  };
-  std::vector<Quantization> quantizedFields;
   AnalyzerCore::RNTupleOutputProfile profile;
   unsigned int compressionThreads;
   std::uint64_t entries = 0;
@@ -97,18 +91,6 @@ void applyHalfPrecision(ROOT::RFieldBase &field) {
     applyHalfPrecision(*child);
 }
 
-// Quantized representation (SetQuantized), applied like the half precision.
-void applyQuantization(ROOT::RFieldBase &field, std::size_t nBits,
-                       double minValue, double maxValue) {
-  if (auto *real = dynamic_cast<ROOT::RField<float> *>(&field))
-    real->SetQuantized(nBits, {static_cast<float>(minValue),
-                               static_cast<float>(maxValue)});
-  else if (auto *real = dynamic_cast<ROOT::RField<double> *>(&field))
-    real->SetQuantized(nBits, {minValue, maxValue});
-  for (auto *child : field.GetMutableSubfields())
-    applyQuantization(*child, nBits, minValue, maxValue);
-}
-
 void ensureRNTupleWriter(RNTupleOutputState &state, const std::string &path,
                          TFile *outfile) {
   if (state.writer)
@@ -118,9 +100,6 @@ void ensureRNTupleWriter(RNTupleOutputState &state, const std::string &path,
         "[AnalyzerCore::BookRNTuple] output file is not open");
   for (const auto &fieldName : state.halfPrecisionFields)
     applyHalfPrecision(state.model->GetMutableField(fieldName));
-  for (const auto &q : state.quantizedFields)
-    applyQuantization(state.model->GetMutableField(q.field), q.nBits,
-                      q.minValue, q.maxValue);
   state.model->Freeze();
   state.entry = state.model->CreateRawPtrWriteEntry();
   for (const auto &[unused, field] : state.fields) {
@@ -287,16 +266,6 @@ AnalyzerCore::RNTupleHandle::SetHalfPrecision(std::string_view name) {
 }
 
 AnalyzerCore::RNTupleHandle &
-AnalyzerCore::RNTupleHandle::SetQuantized(std::string_view name,
-                                         std::size_t nBits, double minValue,
-                                         double maxValue) {
-  RequireValid();
-  owner_->MarkRNTupleFieldQuantized(ntupleName_, std::string(name), nBits,
-                                    minValue, maxValue);
-  return *this;
-}
-
-AnalyzerCore::RNTupleHandle &
 AnalyzerCore::RNTupleHandle::Set(const TString &name, float value) {
   RequireValid();
   owner_->SetRNTupleValue(ntupleName_, name, value);
@@ -432,36 +401,6 @@ void AnalyzerCore::MarkRNTupleFieldHalfPrecision(const std::string &ntupleName,
                 state.halfPrecisionFields.end(),
                 fieldName) == state.halfPrecisionFields.end())
     state.halfPrecisionFields.push_back(fieldName);
-}
-
-void AnalyzerCore::MarkRNTupleFieldQuantized(const std::string &ntupleName,
-                                             const std::string &fieldName,
-                                             std::size_t nBits,
-                                             double minValue,
-                                             double maxValue) {
-  auto output = rntupleOutputs_.find(ntupleName);
-  if (output == rntupleOutputs_.end())
-    throw SKNano::LogicError("[AnalyzerCore::RNTupleHandle] RNTuple " +
-                             ntupleName + " not found");
-  auto &state = *output->second;
-  if (state.fields.find(fieldName) == state.fields.end())
-    throw SKNano::ConfigError("[RNTupleHandle::SetQuantized] unknown field '" +
-                              ntupleName + "/" + fieldName + "'");
-  if (state.writer)
-    throw SKNano::LogicError(
-        "[RNTupleHandle::SetQuantized] cannot change the representation "
-        "after the first Fill for '" + ntupleName + "'");
-  if (nBits < 1 || nBits > 32 || !(minValue < maxValue))
-    throw SKNano::ConfigError("[RNTupleHandle::SetQuantized] invalid bits or "
-                              "range for '" + ntupleName + "/" + fieldName +
-                              "'");
-  auto &q = state.quantizedFields;
-  q.erase(std::remove_if(q.begin(), q.end(),
-                         [&](const RNTupleOutputState::Quantization &x) {
-                           return x.field == fieldName;
-                         }),
-          q.end());
-  q.push_back({fieldName, nBits, minValue, maxValue});
 }
 
 std::uint64_t

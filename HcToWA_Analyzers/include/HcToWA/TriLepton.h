@@ -102,10 +102,11 @@
 //       category (int, truth event category as truth/event_category), lep_genType
 //         (std::vector<int>, GenLeptonType per lepton, lepton order), signal: matchedPair.
 //   QuantObj (with SRTree and / or TrainTree; ChargedHiggsAnalysisV4 PLAN_Optimization O1, an option to
-//     compare): lep_eta, jet_eta stored 16-bit quantized in [-2.5, 2.5], lep_phi, jet_phi, MET_phi
-//     16-bit quantized in [-pi, pi] (values clamped into the range), lep_mass, jet_mass in half
-//     precision (RNTuple kReal32Quant / kReal16; readers get float). lep_pt, jet_pt, MET_pt, mass1/2,
-//     pT1/2 and the weights stay float32. Without the flag the RNTuples are unchanged.
+//     compare): lep_eta, lep_phi, lep_mass, jet_eta, jet_phi, jet_mass and MET_phi stored in half
+//     precision (RNTuple kReal16, float16 with a 10-bit mantissa: <= 2^-11 relative, ~1e-3 absolute
+//     for |phi| ~ 3; readers get float). lep_pt, jet_pt, MET_pt, mass1/2, pT1/2 and the weights stay
+//     float32. No 16-bit quantized columns: hadd (ROOT 6.40.02) cannot merge them. Without the flag
+//     the RNTuples are unchanged.
 //   RunSyst: the event-loop lanes and the weight fields of SRTree (no extra histogram lanes).
 //   BTagEffHists: b-tag efficiency num/den histograms (HcToWABase::FillBTagEffHists, top level) for the
 //     jets of the tight MC events after the lepton selection and the conversion filter, weight

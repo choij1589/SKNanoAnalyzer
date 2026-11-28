@@ -194,14 +194,6 @@ public:
         // after Field()/MakeField() and before the first Fill().
         RNTupleHandle &SetHalfPrecision(std::string_view name);
 
-        // Store every float/double leaf under `name` as an nBits integer
-        // quantized in [minValue, maxValue] (RNTuple kReal32Quant; readers get
-        // floats back).  Values outside the range are undefined behaviour in
-        // ROOT: the caller keeps them inside.  Call it after Field() and
-        // before the first Fill().  Local patch (HcToWA_Run3, 2026-11-28).
-        RNTupleHandle &SetQuantized(std::string_view name, std::size_t nBits,
-                                    double minValue, double maxValue);
-
         RNTupleHandle &Set(const TString &name, float value);
         RNTupleHandle &Set(const TString &name, double value);
         RNTupleHandle &Set(const TString &name, int value);
@@ -818,10 +810,6 @@ protected:
     void FillRNTuple(const std::string &ntupleName);
     void MarkRNTupleFieldHalfPrecision(const std::string &ntupleName,
                                        const std::string &fieldName);
-    void MarkRNTupleFieldQuantized(const std::string &ntupleName,
-                                   const std::string &fieldName,
-                                   std::size_t nBits, double minValue,
-                                   double maxValue);
     std::uint64_t GetRNTupleEntries(const std::string &ntupleName) const;
     bool HasRNTupleOutput(std::string_view name) const noexcept;
     void FinalizeRNTuples();

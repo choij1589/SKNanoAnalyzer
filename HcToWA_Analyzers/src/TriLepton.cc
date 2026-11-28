@@ -39,11 +39,6 @@ constexpr int kPdgA = 36;
 constexpr float kDYGPhoPtMin = 10.f;
 constexpr float kDYGPhoDRMin = 0.1f;
 constexpr float kMZ = 91.2f;
-// QuantObj (PLAN_Optimization O1): 16-bit quantized eta in [-2.5, 2.5] and phi in [-pi, pi] (the values
-// are clamped into the range: ROOT leaves values outside it undefined); masses in half precision.
-constexpr std::size_t kQuantBits = 16;
-constexpr float kQuantEta = 2.5f;
-constexpr float kQuantPhi = 3.14159265f; // float(pi)
 
 // 64-bit mix of the event number (splitmix64 finalizer) for the training prescale: its residues are
 // decorrelated from event % 5 (the k-fold assignment of PLAN_ParticleNet P8)
@@ -265,10 +260,12 @@ void TriLepton::BindObjectFields(AnalyzerCore::RNTupleHandle &h) {
         .Field("jet_phi", tv_.jetPhi).Field("jet_mass", tv_.jetMass).Field("jet_isBtagged", tv_.jetIsB)
         .Field("MET_pt", tv_.metPt).Field("MET_phi", tv_.metPhi);
     if (quantObj_) {
-        // reduced precision of the object angles and masses (pT, MET_pt, pair masses and weights stay float)
-        for (const char *f : {"lep_eta", "jet_eta"}) h.SetQuantized(f, kQuantBits, -kQuantEta, kQuantEta);
-        for (const char *f : {"lep_phi", "jet_phi", "MET_phi"}) h.SetQuantized(f, kQuantBits, -kQuantPhi, kQuantPhi);
-        h.SetHalfPrecision("lep_mass").SetHalfPrecision("jet_mass");
+        // QuantObj (PLAN_Optimization O1): object angles and masses in half precision (float16, 10-bit
+        // mantissa: rounding error <= 2^-11 relative, ~1e-3 absolute for |phi| ~ 3). pT, MET_pt, pair
+        // masses and weights stay float32. No 16-bit quantized columns (SetQuantized): hadd of ROOT
+        // 6.40.02 cannot merge them ("R__unzip_header: error in header"); half precision merges.
+        for (const char *f : {"lep_eta", "lep_phi", "lep_mass", "jet_eta", "jet_phi", "jet_mass", "MET_phi"})
+            h.SetHalfPrecision(f);
     }
 }
 
@@ -728,17 +725,14 @@ void TriLepton::SetTreeBase(const Cand &c) {
     tv_.lumi = static_cast<int>(luminosityBlock.get());
     tv_.event = static_cast<std::uint64_t>(event.get());
     if (isSignal_) tv_.matchedPair = MatchedPair(c);
-    // QuantObj: eta / phi clamped into the quantization range (identity without the flag)
-    auto qEta = [&](float x) { return quantObj_ ? std::clamp(x, -kQuantEta, kQuantEta) : x; };
-    auto qPhi = [&](float x) { return quantObj_ ? std::clamp(x, -kQuantPhi, kQuantPhi) : x; };
     // object fields (PLAN_ParticleNet P1): every vector is rewritten for every entry
     tv_.lepPt.clear(); tv_.lepEta.clear(); tv_.lepPhi.clear(); tv_.lepMass.clear();
     tv_.lepCharge.clear(); tv_.lepIsMuon.clear(); tv_.lepIsTight.clear();
     for (std::size_t a = 0; a < c.mu.size(); ++a) {
         const auto m = muons_[c.mu[a]];
         tv_.lepPt.push_back(static_cast<float>(c.pm[a].Pt()));
-        tv_.lepEta.push_back(qEta(m.Eta()));
-        tv_.lepPhi.push_back(qPhi(m.Phi()));
+        tv_.lepEta.push_back(m.Eta());
+        tv_.lepPhi.push_back(m.Phi());
         tv_.lepMass.push_back(m.M());
         tv_.lepCharge.push_back(m.Charge());
         tv_.lepIsMuon.push_back(true);
@@ -747,8 +741,8 @@ void TriLepton::SetTreeBase(const Cand &c) {
     for (std::size_t a = 0; a < c.el.size(); ++a) {
         const auto e = electrons_[c.el[a]];
         tv_.lepPt.push_back(static_cast<float>(c.pe[a].Pt()));
-        tv_.lepEta.push_back(qEta(e.Eta()));
-        tv_.lepPhi.push_back(qPhi(e.Phi()));
+        tv_.lepEta.push_back(e.Eta());
+        tv_.lepPhi.push_back(e.Phi());
         tv_.lepMass.push_back(0.f); // as the analysis four-vector
         tv_.lepCharge.push_back(e.Charge());
         tv_.lepIsMuon.push_back(false);
@@ -760,13 +754,13 @@ void TriLepton::SetTreeBase(const Cand &c) {
     for (std::size_t k = 0; k < c.sj.size(); ++k) {
         const auto j = c.sj[k];
         tv_.jetPt.push_back(j.Pt());
-        tv_.jetEta.push_back(qEta(j.Eta()));
-        tv_.jetPhi.push_back(qPhi(j.Phi()));
+        tv_.jetEta.push_back(j.Eta());
+        tv_.jetPhi.push_back(j.Phi());
         tv_.jetMass.push_back(j.M());
         tv_.jetIsB.push_back(c.tagged[k]);
     }
     tv_.metPt = c.metPt;
-    tv_.metPhi = qPhi(c.metPhi);
+    tv_.metPhi = c.metPhi;
 }
 
 // Loose-not-tight leptons of the fake weight: |eta| (electrons |eta_SC|) and pT_corr.
