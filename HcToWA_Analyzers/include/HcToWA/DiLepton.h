@@ -32,19 +32,11 @@ public:
 
     enum Channel : int { kDIMU = 0, kEMU, kZEE, kNChannels };
 
-    // Event-loop variations (one object/MET rebuild each).
-    enum class EvtVar : int {
-        Central = 0,
-        JetResUp, JetResDown, JetEnUp, JetEnDown,
-        ElectronResUp, ElectronResDown, ElectronEnUp, ElectronEnDown,
-        MuonEnUp, MuonEnDown, MuonResUp, MuonResDown,
-        UnclusteredEnUp, UnclusteredEnDown,
-        N
-    };
+    // Event-loop variations: HcToWABase::EvtVar (one object / MET rebuild each).
 
     // Event-weight factors.
     enum Factor : int {
-        kFPU = 0, kFEleReco, kFBTag, kFEleIDProxy, kFEleTrigProxy, kFMuID, kFEleID, kFDblMuTrig, kFEMuTrig, kNFactors
+        kFPU = 0, kFEleReco, kFBTag, kFEleTrigProxy, kFMuID, kFEleID, kFDblMuTrig, kFEMuTrig, kNFactors
     };
 
     struct LepHists {
@@ -64,7 +56,7 @@ public:
     };
     struct WeightHists {
         Hist1DHandle genWeight, log10AbsGenWeight, mcWeight, pileupWeight,
-            topPtWeight, eleRecoSF, btagSF, eleIDSFProxy, eleTrigSFProxy, muIDSF, eleIDSF, dblMuTrigSF, emuTrigSF, total;
+            topPtWeight, eleRecoSF, btagSF, eleTrigSFProxy, muIDSF, eleIDSF, dblMuTrigSF, emuTrigSF, total;
     };
 
     // A weight-only lane: one factor swapped (value index), divided out
@@ -111,11 +103,14 @@ public:
     struct JetVals {
         float pt, rawPt, originalPt, eta, phi, mass;
     };
+    struct BJetVals {
+        float pt, eta, phi, mass;
+    };
     struct FillVals {
         int nMu = 0, nEl = 0, nJet = 0, nBJet = 0;
         std::array<LepVals, 2> mu{}, el{};
         std::array<JetVals, 5> jet{};
-        std::array<JetVals, 3> bjet{};
+        std::array<BJetVals, 3> bjet{};
         float jetsSize = 0, bjetsSize = 0;
         float metPt = 0, metPhi = 0, metDefPt = 0, metDefPhi = 0;
         bool hasPair = false;
@@ -130,27 +125,19 @@ public:
     };
 
 private:
-    // per-lane objects
-    struct LepSel {
-        std::vector<std::size_t> muLoose, muTight, elLoose, elTight; // raw idx, pT-sorted
-    };
-
     void BookLane(LaneHists &h, int ch, const std::string &lane);
     void BookChannel(int ch);
-    void BuildLeptons(EvtVar v, LepSel &out) const;
     void FillTrigClosure(const Event &ev, float w0);
-    std::vector<TrigLep> TrigLeptons(const LepSel &lep) const;
-    float MuPt(const MuonView &m, EvtVar v) const;
-    float ElPt(const ElectronView &e, EvtVar v) const;
-    SelectedJetViewCollection BuildJets(EvtVar v, const LepSel &lep) const;
+    std::vector<TrigLep> TrigLeptons(const LeptonSel &lep) const;
+    SelectedJetViewCollection BuildJets(EvtVar v, const LeptonSel &lep) const;
     Particle LaneMET(EvtVar v, const Event &ev) const;
-    bool Select(int ch, EvtVar v, const LepSel &lep, const SelectedJetViewCollection *jets,
+    bool Select(int ch, EvtVar v, const LeptonSel &lep, const SelectedJetViewCollection *jets,
                 std::vector<std::size_t> *bjetPos, float w0, bool central);
     void FillLane(const LaneHists &h, int ch, const FillVals &vals, float w) const;
-    void MakeFillVals(int ch, EvtVar v, const Event &ev, const LepSel &lep,
+    void MakeFillVals(int ch, EvtVar v, const Event &ev, const LeptonSel &lep,
                       const SelectedJetViewCollection *jets,
                       const std::vector<std::size_t> *bjetPos, FillVals &vals) const;
-    void ComputeFactors(int ch, const LepSel &lep, const SelectedJetViewCollection *jets,
+    void ComputeFactors(int ch, const LeptonSel &lep, const SelectedJetViewCollection *jets,
                         const std::vector<std::size_t> *bjetPos, bool allVariations,
                         FactorValues &fv) const;
     float ZEETriggerSF(const std::vector<std::size_t> &el, MyCorrection::variation var) const;
@@ -167,7 +154,6 @@ private:
     bool measBTagEff_ = false; //!
     Hist1DHandle idMu_, idEl_, idElMinCustom_, idElDEta_, idElDPhiSeed_, idElEcalIso_, idElHcalIso_, idElEcalIsoRel_, idElHcalIsoRel_; //!
     bool needJets_ = false; //!
-    float lumi_ = -1.f; //!
     float topPtWeight_ = 1.f; //!
     std::array<float, 3> puWeight_{}; //!
     mutable bool zeeTrigHas_ = false, zeeTrigHasVar_ = false; //! per-event ZEE trigger SF cache
@@ -177,17 +163,10 @@ private:
     Hist1DHandle cutflowAll_; //!
     Hist2DHandle jetEtaPhiBefore_, jetEtaPhiAfter_; //!
 
-    // per-event state (valid only inside executeEvent)
-    MuonViewCollection muons_;         //!
-    ElectronViewCollection electrons_; //!
-    JetViewCollection jets_;           //!
-    std::vector<std::uint8_t> muBits_, elBits_; //!
+    // per-event state (valid only inside executeEvent; objects in HcToWABase)
     std::array<bool, kNChannels> trig_{}; //!
     bool ignoreTrig_ = false; //! trigger closure: selection without the trigger requirement
     float rho_ = 0.f; //!
-    // nominal MET pieces (px, py) for the current event
-    double metJetNomX_ = 0, metJetNomY_ = 0, metMuNomX_ = 0, metMuNomY_ = 0,
-           metElNomX_ = 0, metElNomY_ = 0; //!
 };
 
 #endif

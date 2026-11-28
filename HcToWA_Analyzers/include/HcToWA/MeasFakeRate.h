@@ -89,7 +89,7 @@ private:
     int LepClass(bool muon, std::size_t i) const;
     bool PassSel(int s, const Kin &k) const;
 
-    std::size_t I2(const Mode &m, int p, int r, int id, int s, int c) const {
+    std::size_t I2(int p, int r, int id, int s, int c) const {
         return (((static_cast<std::size_t>(p) * kNRegions + r) * 2 + id) * kNSels + s) * nCls_ + c;
     }
     std::size_t IZ(int p, int id, int s, int c, int sign) const {
@@ -99,18 +99,10 @@ private:
     bool doMu_ = false, doEl_ = false; //!
     bool promptMC_ = false;            //!
     int nCls_ = 1;                     //!
-    float lumi_ = -1.f;                //!
     std::array<float, 3> pu_{};        //! nom, up, down
     float wGenLumi_ = 0.f;             //! MCweight x lumi (MC)
     Mode mu_, el_;                     //!
-    MuonViewCollection muons_;         //!
-    ElectronViewCollection electrons_; //!
-    JetViewCollection jets_;           //!
-    std::vector<std::uint8_t> muBits_; //!
-    std::vector<std::uint8_t> elBits_; //!
-    std::vector<std::size_t> muLoose_, elLoose_; //! pT-sorted, pT > 10 GeV
-    Particle rawMET_;                  //!
-    float dMetJetNom_[2] = {0.f, 0.f}, dMetMuNom_[2] = {0.f, 0.f}, dMetElNom_[2] = {0.f, 0.f}; //!
+    LeptonSel lepSel_;                 //! central leptons (muLoose, elLoose: pT-sorted, pT > 10 GeV)
 };
 
 #endif

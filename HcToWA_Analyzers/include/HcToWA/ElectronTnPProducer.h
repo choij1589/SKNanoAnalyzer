@@ -24,6 +24,7 @@
 // Output: RNTuple "electron/Events" (key electron_Events; ZSTD-5), histograms TnP/*.
 
 #include <HcToWA/HcToWABase.h>
+#include <HcToWA/TnPCommon.h>
 
 #include <cstdint>
 #include <vector>
@@ -45,13 +46,8 @@ public:
     static constexpr float kTrigDR = 0.1f;
     static constexpr float kGenDR = 0.2f;
 
-    struct Row {
-        unsigned int run = 0, lumi = 0;
-        ULong64_t event = 0;
-        int nPV = 0, nPVsGood = 0;
-        float rho = 0.f, puppiMET_pt = 0.f, puppiMET_phi = 0.f;
-        float nTrueInt = 0.f, genWeight = 1.f, PUweight = 1.f, PUweight_up = 1.f,
-              PUweight_down = 1.f, weight = 1.f;
+    // event, MC-weight and generator fields: TnPCommon.h
+    struct Row : HcToWATnP::EventFields, HcToWATnP::GenFields {
         // tag
         bool tag_passEle32 = false, tag_passEle115 = false, tag_passPhoton200 = false,
              tag_trig = false, tag_isMVANoIsoWP90 = false;
@@ -75,21 +71,13 @@ public:
         // pair
         unsigned int pair_probeMultiplicity = 0;
         float pair_mass = 0, pair_mass_cor = 0, pair_pt = 0, pair_dr = 0;
-        // gen
-        bool tag_gen_matched = false, probe_gen_matched = false, pair_gen_matched = false;
-        float pair_gen_mass = -999.f;
-        float tag_gen_pt = -999.f, tag_gen_eta = -999.f, tag_gen_phi = -999.f,
-              tag_gen_dR = -999.f, tag_gen_reldpt = -999.f;
-        float probe_gen_pt = -999.f, probe_gen_eta = -999.f, probe_gen_phi = -999.f,
-              probe_gen_dR = -999.f, probe_gen_reldpt = -999.f;
     };
 
 private:
     RNTupleHandle out_; //!
     Row r_;             //!
     float wNorm_ = 1.f; //!
-    Hist1DHandle cutflow_, nTagsH_, nProbesH_, nPairsH_; //!
-    std::vector<std::uint8_t> elBits_; //!
+    HcToWATnP::CountHists hists_; //! TnP/*
 };
 
 #endif

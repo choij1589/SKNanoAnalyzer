@@ -28,6 +28,10 @@
 
 #include "GenView.h"
 
+#include <TVector2.h>
+
+#include <cmath>
+
 class GenLeptonType {
 public:
     // gens: the full GenPart collection of the event (GetAllGenViews). The columns are read through raw
@@ -38,6 +42,13 @@ public:
     // Type of a status-1 generator lepton (GetLeptonType_Public).
     int TypeOfGen(int idx) const;
     static bool IsConversion(int t) { return t == 4 || t == 5 || t == -5 || t == -6; }
+    // dR with the phi difference folded by TVector2::Phi_mpi_pi in double precision (the matching of
+    // B2G-25-013; TriLepton uses the same function)
+    static float DeltaR(float eta1, float phi1, float eta2, float phi2) {
+        const float de = eta1 - eta2;
+        const float dp = static_cast<float>(TVector2::Phi_mpi_pi(phi1 - phi2));
+        return std::sqrt(de * de + dp * dp);
+    }
     static bool IsHadronicOrUnmatched(int t) { return t <= -1 && t >= -4; }
 
 private:

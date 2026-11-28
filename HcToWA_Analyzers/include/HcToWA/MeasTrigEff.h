@@ -49,12 +49,8 @@ public:
     static constexpr float kTrigDR = 0.1f;
 
 private:
-    struct Leptons {
-        std::vector<std::size_t> muLoose, muTight, elLoose, elTight; // pT-sorted
-    };
-    void BuildLeptons(Leptons &out) const;
-    void EMuEvent(const Event &ev, const TrigObjViewCollection &tos, const Leptons &lep, float w);
-    void DblMuEvent(const Event &ev, const TrigObjViewCollection &tos, const Leptons &lep, float w);
+    void EMuEvent(const Event &ev, const TrigObjViewCollection &tos, const LeptonSel &lep, float w);
+    void DblMuEvent(const Event &ev, const TrigObjViewCollection &tos, const LeptonSel &lep, float w);
     void Fill2(const std::string &key, float x, float y, float w);
     void Fill1(const std::string &key, float x, float w);
 
@@ -62,12 +58,6 @@ private:
     bool measMuLegs_ = false;    //!
     bool measDblMuPair_ = false; //!
     bool measEMuPair_ = false;   //!
-    float lumi_ = -1.f;          //!
-    MuonViewCollection muons_;         //!
-    ElectronViewCollection electrons_; //!
-    JetViewCollection jets_;           //!
-    std::vector<std::uint8_t> muBits_; //!
-    std::vector<std::uint8_t> elBits_; //!
     std::map<std::string, Hist2DHandle> h2_; //!
     std::map<std::string, Hist1DHandle> h1_; //!
     Hist1DHandle cutflow_; //!

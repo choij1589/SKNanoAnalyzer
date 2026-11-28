@@ -20,16 +20,8 @@ constexpr ULong64_t kEleCaloIdVT = 1ull << 12;
 constexpr ULong64_t kElePhoton175or200 = 1ull << 14;
 constexpr ULong64_t kPhoEG200 = 1ull << 7;
 
-inline float DeltaPhi(float a, float b) {
-    float d = a - b;
-    while (d > static_cast<float>(M_PI)) d -= 2.f * static_cast<float>(M_PI);
-    while (d <= -static_cast<float>(M_PI)) d += 2.f * static_cast<float>(M_PI);
-    return d;
-}
-inline float DeltaR(float eta1, float phi1, float eta2, float phi2) {
-    const float de = eta1 - eta2, dp = DeltaPhi(phi1, phi2);
-    return std::sqrt(de * de + dp * dp);
-}
+using HcToWATnP::DeltaPhi;
+using HcToWATnP::DeltaR;
 
 struct TrigMatch {
     std::vector<std::size_t> idx; // e/gamma TrigObj (id 11 or 22) within dR
@@ -70,14 +62,7 @@ void ElectronTnPProducer::initializeAnalyzer() {
 
     out_ = BookAnalysisRNTuple("electron/Events"); // ZSTD-5 (PLAN_Optimization O2)
     auto &r = r_;
-    out_.Field("run", r.run).Field("lumi", r.lumi).Field("event", r.event)
-        .Field("nPV", r.nPV).Field("nPVsGood", r.nPVsGood).Field("rho", r.rho)
-        .Field("PuppiMET_pt", r.puppiMET_pt).Field("PuppiMET_phi", r.puppiMET_phi);
-    if (!IsDATA) {
-        out_.Field("nTrueInt", r.nTrueInt).Field("genWeight", r.genWeight)
-            .Field("PUweight", r.PUweight).Field("PUweight_up", r.PUweight_up)
-            .Field("PUweight_down", r.PUweight_down).Field("weight", r.weight);
-    }
+    HcToWATnP::BindEventFields(out_, r, !IsDATA);
     out_.Field("tag_passEle32", r.tag_passEle32).Field("tag_passEle115", r.tag_passEle115)
         .Field("tag_passPhoton200", r.tag_passPhoton200).Field("tag_trig", r.tag_trig)
         .Field("tag_isMVANoIsoWP90", r.tag_isMVANoIsoWP90).Field("tag_cutBased", r.tag_cutBased)
@@ -110,36 +95,22 @@ void ElectronTnPProducer::initializeAnalyzer() {
     out_.Field("pair_probeMultiplicity", r.pair_probeMultiplicity)
         .Field("pair_mass", r.pair_mass).Field("pair_mass_cor", r.pair_mass_cor)
         .Field("pair_pt", r.pair_pt).Field("pair_dr", r.pair_dr);
-    if (!IsDATA) {
-        out_.Field("tag_gen_matched", r.tag_gen_matched).Field("probe_gen_matched", r.probe_gen_matched)
-            .Field("pair_gen_matched", r.pair_gen_matched).Field("pair_gen_mass", r.pair_gen_mass)
-            .Field("tag_gen_pt", r.tag_gen_pt).Field("tag_gen_eta", r.tag_gen_eta)
-            .Field("tag_gen_phi", r.tag_gen_phi).Field("tag_gen_dR", r.tag_gen_dR)
-            .Field("tag_gen_reldpt", r.tag_gen_reldpt)
-            .Field("probe_gen_pt", r.probe_gen_pt).Field("probe_gen_eta", r.probe_gen_eta)
-            .Field("probe_gen_phi", r.probe_gen_phi).Field("probe_gen_dR", r.probe_gen_dR)
-            .Field("probe_gen_reldpt", r.probe_gen_reldpt);
-    }
+    if (!IsDATA) HcToWATnP::BindGenFields(out_, r);
 
-    const auto g = Hists("TnP");
-    // 0 all, 1 event filters, 2 HLT OR, 3 >= 1 tag, 4 >= 1 pair
-    cutflow_ = g.Book1D("cutflow", 5, 0., 5.);
-    nTagsH_ = g.Book1D("nTags", 10, 0., 10.);
-    nProbesH_ = g.Book1D("nProbeCandidates", 10, 0., 10.);
-    nPairsH_ = g.Book1D("nPairs", 10, 0., 10.);
+    hists_.Book(Hists("TnP")); // cutflow bin 2: HLT OR
 }
 
 void ElectronTnPProducer::executeEvent() {
-    cutflow_.Fill(0.);
+    hists_.cutflow.Fill(0.);
     Event ev = GetEvent();
     const auto jets = GetAllJetViews();
     if (!PassEventFilters(jets, ev)) return;
-    cutflow_.Fill(1.);
+    hists_.cutflow.Fill(1.);
     const bool hEle32 = static_cast<bool>(HLT_Ele32_WPTight_Gsf);
     const bool hEle115 = static_cast<bool>(HLT_Ele115_CaloIdVT_GsfTrkIdT);
     const bool hPho200 = static_cast<bool>(HLT_Photon200);
     if (!(hEle32 || hEle115 || hPho200)) return;
-    cutflow_.Fill(2.);
+    hists_.cutflow.Fill(2.);
 
     const auto electrons = GetAllElectronViews();
     const std::size_t n = electrons.size();
@@ -170,10 +141,10 @@ void ElectronTnPProducer::executeEvent() {
     }
     int nTag = 0, nProbe = 0;
     for (std::size_t i = 0; i < n; ++i) { nTag += isTag[i]; nProbe += isProbe[i]; }
-    nTagsH_.Fill(nTag);
-    nProbesH_.Fill(nProbe);
+    hists_.nTags.Fill(nTag);
+    hists_.nProbes.Fill(nProbe);
     if (nTag == 0) return;
-    cutflow_.Fill(3.);
+    hists_.cutflow.Fill(3.);
 
     auto p4raw = [&](std::size_t i) {
         TLorentzVector v;
@@ -198,9 +169,9 @@ void ElectronTnPProducer::executeEvent() {
             pairs.emplace_back(i, j);
         }
     }
-    nPairsH_.Fill(pairs.size());
+    hists_.nPairs.Fill(pairs.size());
     if (pairs.empty()) return;
-    cutflow_.Fill(4.);
+    hists_.cutflow.Fill(4.);
     std::vector<unsigned int> mult(n, 0);
     for (const auto &p : pairs) ++mult[p.first];
 
@@ -219,34 +190,11 @@ void ElectronTnPProducer::executeEvent() {
     std::vector<int> genOf(n, -1);
     GenViewCollection gens;
     if (!IsDATA) {
-        r.nTrueInt = ev.nTrueInt();
-        r.genWeight = genWeight;
-        r.PUweight = myCorr->GetPUWeight(ev.nTrueInt(), V::nom);
-        r.PUweight_up = myCorr->GetPUWeight(ev.nTrueInt(), V::up);
-        r.PUweight_down = myCorr->GetPUWeight(ev.nTrueInt(), V::down);
-        r.weight = r.genWeight * r.PUweight * wNorm_;
-
+        HcToWATnP::SetMCWeights(r, ev.nTrueInt(), genWeight, myCorr->GetPUWeight(ev.nTrueInt(), V::nom),
+                                myCorr->GetPUWeight(ev.nTrueInt(), V::up),
+                                myCorr->GetPUWeight(ev.nTrueInt(), V::down), wNorm_);
         gens = GetAllGenViews();
-        std::vector<std::size_t> gl;
-        for (std::size_t k = 0; k < gens.size(); ++k) {
-            const auto g = gens[k];
-            if (std::abs(g.PdgId()) != 11 || g.Status() != 1 || !g.isPrompt()) continue;
-            gl.push_back(k);
-        }
-        std::sort(gl.begin(), gl.end(),
-                  [&](std::size_t a, std::size_t b) { return gens[a].Pt() > gens[b].Pt(); });
-        for (const auto k : gl) {
-            const auto g = gens[k];
-            float best = 1e9f;
-            int bi = -1;
-            for (std::size_t i = 0; i < n; ++i) {
-                if (genOf[i] >= 0) continue;
-                if (!(DeltaR(g.Eta(), g.Phi(), electrons[i].Eta(), electrons[i].Phi()) < kGenDR)) continue;
-                const float d = std::fabs((ptRaw[i] - g.Pt()) / g.Pt());
-                if (d < best) { best = d; bi = static_cast<int>(i); }
-            }
-            if (bi >= 0) genOf[bi] = static_cast<int>(k);
-        }
+        genOf = HcToWATnP::MatchGen(gens, 11, electrons, ptRaw, kGenDR);
     }
 
     for (const auto &p : pairs) {
@@ -322,31 +270,7 @@ void ElectronTnPProducer::executeEvent() {
         r.pair_pt = pr.Pt();
         r.pair_dr = DeltaR(tag.Eta(), tag.Phi(), probe.Eta(), probe.Phi());
 
-        if (!IsDATA) {
-            auto fillGen = [&](int k, std::size_t i, bool &matched, float &pt, float &eta,
-                               float &phi, float &dR, float &reldpt) {
-                matched = k >= 0;
-                if (!matched) { pt = eta = phi = dR = reldpt = -999.f; return; }
-                const auto g = gens[k];
-                pt = g.Pt(); eta = g.Eta(); phi = g.Phi();
-                dR = DeltaR(g.Eta(), g.Phi(), electrons[i].Eta(), electrons[i].Phi());
-                reldpt = (ptRaw[i] - g.Pt()) / g.Pt();
-            };
-            fillGen(genOf[it], it, r.tag_gen_matched, r.tag_gen_pt, r.tag_gen_eta, r.tag_gen_phi,
-                    r.tag_gen_dR, r.tag_gen_reldpt);
-            fillGen(genOf[ip], ip, r.probe_gen_matched, r.probe_gen_pt, r.probe_gen_eta,
-                    r.probe_gen_phi, r.probe_gen_dR, r.probe_gen_reldpt);
-            r.pair_gen_matched = r.tag_gen_matched && r.probe_gen_matched;
-            if (r.pair_gen_matched) {
-                const auto g1 = gens[genOf[it]], g2 = gens[genOf[ip]];
-                TLorentzVector a, b;
-                a.SetPtEtaPhiM(g1.Pt(), g1.Eta(), g1.Phi(), g1.Mass());
-                b.SetPtEtaPhiM(g2.Pt(), g2.Eta(), g2.Phi(), g2.Mass());
-                r.pair_gen_mass = (a + b).M();
-            } else {
-                r.pair_gen_mass = -999.f;
-            }
-        }
+        if (!IsDATA) HcToWATnP::FillGen(gens, genOf, electrons, ptRaw, it, ip, r);
         out_.Fill();
     }
 }

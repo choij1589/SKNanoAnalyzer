@@ -18,9 +18,14 @@
 //   correlated/uncorrelated variations; efficiencies from the era btagging_eff.
 // - Top pT: the analytic function of the old MyCorrection (data/NNLO fit),
 //   since SKNano 2.0 only offers a 13 TeV ONNX model.
+// - Shared by the analyzers (ChargedHiggsAnalysisV4 PLAN_Optimization, consolidation 2026-11-28):
+//   module data paths, the event-loop lanes (EvtVar, lane pT, lane MET), the lepton collections, the
+//   per-event preamble (objects, IDs, normalisation, filters), the analysis jets, the trigger paths and
+//   plateaus, the per-lepton SF products, the b-tag systematics names and the fake rates.
 
 #include <AnalyzerFramework/AnalyzerCore.h>
 
+#include <algorithm>
 #include <array>
 #include <cstdint>
 #include <memory>
@@ -51,7 +56,102 @@ public:
         bool tagged;
     };
 
+    // Event-loop variations (one object / MET rebuild each), shared by DiLepton and TriLepton.
+    enum class EvtVar : int {
+        Central = 0,
+        JetResUp, JetResDown, JetEnUp, JetEnDown,
+        ElectronResUp, ElectronResDown, ElectronEnUp, ElectronEnDown,
+        MuonEnUp, MuonEnDown, MuonResUp, MuonResDown,
+        UnclusteredEnUp, UnclusteredEnDown,
+        N
+    };
+    static bool IsJetVar(EvtVar v);
+    static bool IsMuonVar(EvtVar v);
+    static bool IsElectronVar(EvtVar v);
+    static MyCorrection::variation JesVar(EvtVar v);
+    static MyCorrection::variation JerVar(EvtVar v);
+    // lane from the SystematicHelper name and direction (JetRes, JetEn, ElectronRes, ElectronEn, MuonEn,
+    // MuonRes, UnclusteredEn); ConfigError otherwise
+    static EvtVar EvtVarFromName(const std::string &syst, MyCorrection::variation var);
+    // lane pT: the momentum-scale / resolution (muons) or scale / smearing (electrons) variation of the
+    // lane, the corrected pT otherwise
+    static float MuPtVar(const MuonView &m, EvtVar v);
+    static float ElPtVar(const ElectronView &e, EvtVar v);
+    // b-tag weight-only systematic BtagSF_{HF,LF}{corr,uncorr} -> its up / down BTagLane; false for
+    // another name, ConfigError for an unknown BtagSF_ name
+    static bool BTagSystLanes(const std::string &name, int &up, int &down);
+
+    // Trigger paths and offline plateaus of the analysis (B2G-25-013): e mu = Mu23_Ele12_DZ OR
+    // Mu8_Ele23_DZ with (mu > 25 and e > 15) or (mu > 10 and e > 25) GeV; mu mu = Mu17_Mu8_DZ_Mass3p8
+    // with 20 / 10 GeV.
+    static const RVec<TString> &EMuPaths();
+    static const TString &DblMuPath();
+    static bool PassEMuPlateau(float ptMu, float ptEl) { return (ptMu > 25.f && ptEl > 15.f) || (ptMu > 10.f && ptEl > 25.f); }
+    static bool PassDblMuPlateau(float pt1, float pt2) { return pt1 > 20.f && pt2 > 10.f; }
+
+    // pT_corr = pT (1 + max(0, miniIso - 0.1)) of the fake-factor method (= pT for tight leptons)
+    static float PtCorr(float pt, float miniIso) { return pt * (1.f + std::max(0.f, miniIso - 0.1f)); }
+    // fake weight -prod(-f / (1 - f)) over n loose-not-tight leptons, f = rateAt(p)
+    template <typename RateAt>
+    static float FakeWeight(std::size_t n, RateAt rateAt) {
+        float fw = -1.f;
+        for (std::size_t p = 0; p < n; ++p) {
+            const float f = rateAt(p);
+            fw *= -f / (1.f - f);
+        }
+        return fw;
+    }
+
 protected:
+    // Lepton collections of one lane (raw indices; muons |eta| < 2.4, electrons |eta| < 2.5; lane pT).
+    // The two electron sets with pT > 15 GeV are different collections of the analyzers:
+    //   elLoosePt15: loose electrons (TriLepton, ClosFakeRate: the e mu mu electron, loose or tight)
+    //   elTightPt15: tight electrons (DiLepton, MeasTrigEff)
+    struct LeptonSel {
+        std::vector<float> ptMu, ptEl;        // lane pT per raw index (loose leptons; 0 otherwise)
+        std::vector<std::size_t> muLoose;     // loose, pT > 10 GeV, descending lane pT
+        std::vector<std::size_t> muTight;     // the tight muons of muLoose, in its order
+        std::vector<std::size_t> elLoose;     // loose (= veto), pT > 10 GeV, descending lane pT
+        std::vector<std::size_t> elLoosePt15; // loose, pT > 15 GeV, descending lane pT
+        std::vector<std::size_t> elTightPt15; // the tight electrons of elLoose with pT > 15 GeV, in its order
+    };
+    void BuildLeptonSel(EvtVar v, LeptonSel &out) const;
+
+    // Module data file data/<rel> (batch jobs: $SKNANO_HOME/analysis_modules/HcToWA_Analyzers, an
+    // interactive checkout: $SKNANO_HOME/HcToWA_Analyzers); ConfigError if absent.
+    std::string ModuleDataPath(const std::string &rel) const;
+
+    // Per-event preamble: normalisation w0 (MC: MCweight x lumi("Full"), data: 1); muons_, electrons_
+    // and their ID bits; jets_ with the event filters and the jet veto map.
+    float NormWeight(const Event &ev);
+    void LoadLeptons();
+    bool PassFiltersAndVetoMap(const Event &ev);
+
+    // Analysis jets of a lane: tight JetID, pT > 20 GeV, |eta| < 2.5 with the lane JES / JER, dR > 0.4
+    // from the given electrons and muons (JetsVetoLeptonInside), sorted by descending lane pT.
+    SelectedJetViewCollection AnalysisJets(EvtVar v, const std::vector<std::size_t> &elVeto,
+                                           const std::vector<std::size_t> &muVeto) const;
+
+    // PUPPI MET (px, py) of a lane: raw MET (UE variation for UnclusteredEn) + the jet, muon and electron
+    // corrections propagated with the lane variation (the others nominal; nominal pieces cached per
+    // event), summed in the order raw + jets + muons + electrons.
+    void LaneMETxy(EvtVar v, const Event &ev, double &px, double &py) const;
+
+    // 3 muons with |sum q| = 1: position (0-2) in mu of the muon whose charge differs from the other two
+    // (-1 if none)
+    int OddChargeMuon(const std::vector<std::size_t> &mu) const;
+
+    // Products of the per-lepton SFs over the leptons in the given order (cached values): {nom, up, down},
+    // without allVar {nom, nom, nom}.
+    void MuonIDSFProduct(const std::vector<std::size_t> &mu, bool allVar, std::array<float, 3> &out) const;
+    void ElectronIDSFProduct(const std::vector<std::size_t> &el, bool allVar, std::array<float, 3> &out) const;
+    void ElectronRecoSFProduct(const std::vector<std::size_t> &el, bool allVar, std::array<float, 3> &out) const;
+
+    // Fake rates (data/2024/FakeRate/fakerate_HcToWA.json, MeasFakeRate/python/makeFakeRateJson.py):
+    // FakeRate_Muon (|eta|) and FakeRate_Electron (|eta_SC|) vs pT_corr, rate set `key`.
+    void LoadFakeRates();
+    float FakeRate(bool muon, float absEta, float ptcorr, const std::string &key) const;
+
     // Private v15 electron branches (RNTuplizer branch table names).
     struct ElectronCustomColumns {
         ColumnHandle<float> deltaEtaInSC;      // Electron_DeltaEtaInSC
@@ -152,6 +252,14 @@ protected:
     // SelectJetIndices(jets, TIGHT, pt, 2.5, jes, jer) for every lane with one JetID pass per event.
     const std::vector<std::size_t> &TightJetSeed(const JetViewCollection &jets) const;
 
+    // per-event objects (LoadLeptons, PassFiltersAndVetoMap)
+    MuonViewCollection muons_;         //!
+    ElectronViewCollection electrons_; //!
+    JetViewCollection jets_;           //!
+    std::vector<std::uint8_t> muBits_; //!
+    std::vector<std::uint8_t> elBits_; //!
+    float lumi_ = -1.f;                //!
+
     std::unique_ptr<ElectronCustomColumns> elCols; //!
     correction::Correction::Ref btagRefHF;  //!
     correction::Correction::Ref btagRefLF;  //!
@@ -170,6 +278,8 @@ protected:
     std::array<correction::Correction::Ref, 2> trigLegEl_;  //! EMu Ele23, Ele12
     correction::Correction::Ref trigPair_;                  //!
     std::array<Hist2DHandle, 3> btagEffDen_, btagEffNum_;   //! flavour 0, 4, 5
+    std::unique_ptr<correction::CorrectionSet> frSet_;     //!
+    correction::Correction::Ref frMu_, frEl_;              //!
 
 private:
     struct SFSlot { std::array<float, 3> v{}; std::uint8_t has = 0; };
@@ -187,6 +297,9 @@ private:
     mutable std::array<float, kNBTagLanes> btagVals_{};          //!
     mutable bool jetSeedHas_ = false;                            //!
     mutable std::vector<std::size_t> jetSeed_;                   //!
+    mutable bool metNomHas_ = false;                             //!
+    mutable Particle metRawNom_;                                 //!
+    mutable std::array<double, 6> metNom_{};                     //! jet, muon, electron pieces (px, py)
 };
 
 template <typename TaggedAt>

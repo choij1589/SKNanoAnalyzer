@@ -14,6 +14,8 @@ sknano_add_analysis_module(
         include/HcToWA/GenLeptonType.h
         include/HcToWA/TriLepton.h
         include/HcToWA/GetSignalSumW.h
+        include/HcToWA/TriLepHists.h
+        include/HcToWA/TnPCommon.h
     SOURCES
         src/HcToWABase.cc
         src/DiLepton.cc

@@ -24,6 +24,7 @@
 // MC weight: MCweight x lumi x PU (no top pT, user 2026-11-27; no ID, trigger or b-tag SFs: MC closure).
 
 #include <HcToWA/HcToWABase.h>
+#include <HcToWA/TriLepHists.h>
 
 #include <array>
 #include <cstdint>
@@ -39,35 +40,19 @@ public:
     void executeEvent() override;
 
     enum Ch : int { k1E2Mu = 0, k3Mu, k3MuOnZ, k3MuOffZ, kNCh };
-    enum Var : int {
-        kPairMass = 0, kPairLowM, kPairHighM, kMu1Pt, kMu2Pt, kMu3Pt, kElPt, kElScEta,
-        kNJets, kNBJets, kMET, kNVar
-    };
 
 private:
-    struct VarHists { std::array<Hist1DHandle, kNVar> h; };
-    struct Vals {
-        float v[kNVar];
-        bool has[kNVar];
-    };
+    using VarHists = HcToWATriLep::VarHists; // trilepton histogram set (TriLepHists.h), a subset booked
+    using Vals = HcToWATriLep::Vals;
 
     void Book(VarHists &vh, const std::string &dir);
-    void Fill(VarHists &vh, const Vals &x, float w);
-    float Rate(bool muon, float absEta, float ptcorr, const std::string &key) const;
+    void Fill(VarHists &vh, const Vals &x, float w) const { vh.Fill(x, w); }
 
     bool run1E2Mu_ = false, run3Mu_ = false; //!
-    float lumi_ = -1.f;                      //!
     std::vector<std::string> keys_;          //! rate sets
     std::array<Hist1DHandle, kNCh> cutflow_; //!
     std::array<VarHists, kNCh> hSR_, hSRAllPrompt_, hSBPromptLNT_, hSBNonpromptLNT_; //!
     std::array<std::vector<VarHists>, kNCh> hSB_; //! [ch][key]
-    std::unique_ptr<correction::CorrectionSet> frSet_; //!
-    correction::Correction::Ref frMu_, frEl_; //!
-    MuonViewCollection muons_;         //!
-    ElectronViewCollection electrons_; //!
-    JetViewCollection jets_;           //!
-    std::vector<std::uint8_t> muBits_; //!
-    std::vector<std::uint8_t> elBits_; //!
 };
 
 #endif

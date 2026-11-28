@@ -200,21 +200,7 @@ void HcToWABase::LoadBTagCorrections() {
         if (!is2024)
             throw SKNano::ConfigError("[HcToWABase] the HcToWA b-tag efficiency map exists only for 2024 "
                                       "(flag PreBTagEff for the era-config map)");
-        const char *home = std::getenv("SKNANO_HOME");
-        if (!home) throw SKNano::ConfigError("[HcToWABase] SKNANO_HOME not set");
-        std::string found;
-        for (const char *sub : {"/analysis_modules/HcToWA_Analyzers", "/HcToWA_Analyzers"}) {
-            const std::string candidate = std::string(home) + sub + "/data/2024/BTagEff/btaggingEff_HcToWA.json";
-            if (FILE *fp = std::fopen(candidate.c_str(), "r")) {
-                std::fclose(fp);
-                found = candidate;
-                break;
-            }
-        }
-        if (found.empty())
-            throw SKNano::ConfigError("[HcToWABase] data/2024/BTagEff/btaggingEff_HcToWA.json not found under " +
-                                      std::string(home));
-        effPath = found;
+        effPath = ModuleDataPath("2024/BTagEff/btaggingEff_HcToWA.json");
     }
 
     const std::string tagger =
@@ -330,21 +316,8 @@ void HcToWABase::FillBTagEffHists(const SelectedJetViewCollection &jets, float w
 void HcToWABase::LoadIDScaleFactors() {
     if (!is2024)
         throw SKNano::ConfigError("[HcToWABase] lepton ID SFs exist only for 2024");
-    const char *home = std::getenv("SKNANO_HOME");
-    if (!home) throw SKNano::ConfigError("[HcToWABase] SKNANO_HOME not set");
-    // Batch jobs run from the run's source snapshot (modules under analysis_modules/).
-    std::string dir;
-    for (const char *sub : {"/analysis_modules/HcToWA_Analyzers", "/HcToWA_Analyzers"}) {
-        const std::string candidate = std::string(home) + sub + "/data/2024/LeptonID/";
-        if (FILE *fp = std::fopen((candidate + "muon_ID_HcToWA.json").c_str(), "r")) {
-            std::fclose(fp);
-            dir = candidate;
-            break;
-        }
-    }
-    if (dir.empty())
-        throw SKNano::ConfigError("[HcToWABase] data/2024/LeptonID/*_ID_HcToWA.json not found under " +
-                                  std::string(home));
+    const std::string muPath = ModuleDataPath("2024/LeptonID/muon_ID_HcToWA.json");
+    const std::string dir = muPath.substr(0, muPath.size() - std::string("muon_ID_HcToWA.json").size());
     idSFMuonSet = correction::CorrectionSet::from_file(dir + "muon_ID_HcToWA.json");
     idSFElectronSet = correction::CorrectionSet::from_file(dir + "electron_ID_HcToWA.json");
     idSFMuon = idSFMuonSet->at("HcToWATight_Muon_ID");
@@ -384,20 +357,7 @@ float HcToWABase::ElectronIDSF(float scEta, float pt, int var) const {
 void HcToWABase::LoadTriggerEfficiencies() {
     if (!is2024)
         throw SKNano::ConfigError("[HcToWABase] trigger efficiencies exist only for 2024");
-    const char *home = std::getenv("SKNANO_HOME");
-    if (!home) throw SKNano::ConfigError("[HcToWABase] SKNANO_HOME not set");
-    std::string path;
-    for (const char *sub : {"/analysis_modules/HcToWA_Analyzers", "/HcToWA_Analyzers"}) {
-        const std::string candidate = std::string(home) + sub + "/data/2024/Trigger/trigger_HcToWA.json";
-        if (FILE *fp = std::fopen(candidate.c_str(), "r")) {
-            std::fclose(fp);
-            path = candidate;
-            break;
-        }
-    }
-    if (path.empty())
-        throw SKNano::ConfigError("[HcToWABase] data/2024/Trigger/trigger_HcToWA.json not found under " +
-                                  std::string(home));
+    const std::string path = ModuleDataPath("2024/Trigger/trigger_HcToWA.json");
     trigSet = correction::CorrectionSet::from_file(path);
     trigLegMu_ = {trigSet->at("DblMu_Mu17Leg"), trigSet->at("DblMu_Mu8Leg"),
                   trigSet->at("EMu_Mu23Leg"), trigSet->at("EMu_Mu8Leg")};
@@ -513,6 +473,7 @@ void HcToWABase::ResetEventCaches() {
     trigHasVar_.fill(false);
     btagHas_ = btagHasVar_ = false;
     jetSeedHas_ = false;
+    metNomHas_ = false;
 }
 
 void HcToWABase::RequireCacheEvent() const {
@@ -605,4 +566,264 @@ const std::vector<std::size_t> &HcToWABase::TightJetSeed(const JetViewCollection
         jetSeedHas_ = true;
     }
     return jetSeed_;
+}
+
+// ---------------------------------------------------------------------------
+// Shared analysis pieces (PLAN_Optimization consolidation).
+std::string HcToWABase::ModuleDataPath(const std::string &rel) const {
+    const char *home = std::getenv("SKNANO_HOME");
+    if (!home) throw SKNano::ConfigError("[HcToWABase] SKNANO_HOME not set");
+    // Batch jobs run from the run's source snapshot, which keeps modules under analysis_modules/; an
+    // interactive checkout has them at the top.
+    for (const char *sub : {"/analysis_modules/HcToWA_Analyzers", "/HcToWA_Analyzers"}) {
+        const std::string candidate = std::string(home) + sub + "/data/" + rel;
+        if (FILE *fp = std::fopen(candidate.c_str(), "r")) {
+            std::fclose(fp);
+            return candidate;
+        }
+    }
+    throw SKNano::ConfigError("[HcToWABase] data/" + rel + " not found under " + std::string(home));
+}
+
+bool HcToWABase::IsJetVar(EvtVar v) {
+    return v == EvtVar::JetResUp || v == EvtVar::JetResDown || v == EvtVar::JetEnUp || v == EvtVar::JetEnDown;
+}
+bool HcToWABase::IsMuonVar(EvtVar v) {
+    return v == EvtVar::MuonEnUp || v == EvtVar::MuonEnDown || v == EvtVar::MuonResUp || v == EvtVar::MuonResDown;
+}
+bool HcToWABase::IsElectronVar(EvtVar v) {
+    return v == EvtVar::ElectronEnUp || v == EvtVar::ElectronEnDown || v == EvtVar::ElectronResUp ||
+           v == EvtVar::ElectronResDown;
+}
+MyCorrection::variation HcToWABase::JesVar(EvtVar v) {
+    using V = MyCorrection::variation;
+    return v == EvtVar::JetEnUp ? V::up : (v == EvtVar::JetEnDown ? V::down : V::nom);
+}
+MyCorrection::variation HcToWABase::JerVar(EvtVar v) {
+    using V = MyCorrection::variation;
+    return v == EvtVar::JetResUp ? V::up : (v == EvtVar::JetResDown ? V::down : V::nom);
+}
+
+HcToWABase::EvtVar HcToWABase::EvtVarFromName(const std::string &syst, MyCorrection::variation var) {
+    const bool up = var == MyCorrection::variation::up;
+    if (syst == "JetRes") return up ? EvtVar::JetResUp : EvtVar::JetResDown;
+    if (syst == "JetEn") return up ? EvtVar::JetEnUp : EvtVar::JetEnDown;
+    if (syst == "ElectronRes") return up ? EvtVar::ElectronResUp : EvtVar::ElectronResDown;
+    if (syst == "ElectronEn") return up ? EvtVar::ElectronEnUp : EvtVar::ElectronEnDown;
+    if (syst == "MuonEn") return up ? EvtVar::MuonEnUp : EvtVar::MuonEnDown;
+    if (syst == "MuonRes") return up ? EvtVar::MuonResUp : EvtVar::MuonResDown;
+    if (syst == "UnclusteredEn") return up ? EvtVar::UnclusteredEnUp : EvtVar::UnclusteredEnDown;
+    throw SKNano::ConfigError("[HcToWABase] unknown event-loop systematic '" + syst + "'");
+}
+
+float HcToWABase::MuPtVar(const MuonView &m, EvtVar v) {
+    switch (v) {
+    case EvtVar::MuonEnUp: return m.MomentumScaleUp();
+    case EvtVar::MuonEnDown: return m.MomentumScaleDown();
+    case EvtVar::MuonResUp: return m.MomentumResUp();
+    case EvtVar::MuonResDown: return m.MomentumResDown();
+    default: return m.Pt();
+    }
+}
+
+float HcToWABase::ElPtVar(const ElectronView &e, EvtVar v) {
+    switch (v) {
+    case EvtVar::ElectronEnUp: return e.ScaleUpPt();
+    case EvtVar::ElectronEnDown: return e.ScaleDownPt();
+    case EvtVar::ElectronResUp: return e.SmearUpPt();
+    case EvtVar::ElectronResDown: return e.SmearDownPt();
+    default: return e.Pt();
+    }
+}
+
+bool HcToWABase::BTagSystLanes(const std::string &name, int &up, int &down) {
+    if (name.rfind("BtagSF_", 0) != 0) return false;
+    if (name == "BtagSF_HFcorr") { up = kBTagHFcorrUp; down = kBTagHFcorrDown; }
+    else if (name == "BtagSF_HFuncorr") { up = kBTagHFuncorrUp; down = kBTagHFuncorrDown; }
+    else if (name == "BtagSF_LFcorr") { up = kBTagLFcorrUp; down = kBTagLFcorrDown; }
+    else if (name == "BtagSF_LFuncorr") { up = kBTagLFuncorrUp; down = kBTagLFuncorrDown; }
+    else throw SKNano::ConfigError("[HcToWABase] unknown b-tag systematic " + name);
+    return true;
+}
+
+const RVec<TString> &HcToWABase::EMuPaths() {
+    static const RVec<TString> kPaths = {"HLT_Mu23_TrkIsoVVL_Ele12_CaloIdL_TrackIdL_IsoVL_DZ",
+                                         "HLT_Mu8_TrkIsoVVL_Ele23_CaloIdL_TrackIdL_IsoVL_DZ"};
+    return kPaths;
+}
+
+const TString &HcToWABase::DblMuPath() {
+    static const TString kPath = "HLT_Mu17_TrkIsoVVL_Mu8_TrkIsoVVL_DZ_Mass3p8";
+    return kPath;
+}
+
+// The sorts compare the lane pT of raw indices (as every analyzer did before; std::sort's result
+// depends only on the comparison outcomes). elLoose and elLoosePt15 are both sorted from the raw order;
+// elTightPt15 is taken from the sorted elLoose (as DiLepton / MeasTrigEff).
+void HcToWABase::BuildLeptonSel(EvtVar v, LeptonSel &s) const {
+    const EvtVar mv = IsMuonVar(v) ? v : EvtVar::Central;
+    const EvtVar ev = IsElectronVar(v) ? v : EvtVar::Central;
+    s.ptMu.assign(muBits_.size(), 0.f);
+    s.ptEl.assign(elBits_.size(), 0.f);
+    s.muLoose.clear();
+    s.muTight.clear();
+    s.elLoose.clear();
+    s.elLoosePt15.clear();
+    s.elTightPt15.clear();
+    for (std::size_t i = 0; i < muBits_.size(); ++i) {
+        if (!(muBits_[i] & kLoose)) continue;
+        const auto m = muons_[i];
+        s.ptMu[i] = MuPtVar(m, mv);
+        if (std::fabs(m.Eta()) < 2.4f && s.ptMu[i] > 10.f) s.muLoose.push_back(i);
+    }
+    for (std::size_t i = 0; i < elBits_.size(); ++i) {
+        if (!(elBits_[i] & kLoose)) continue;
+        const auto e = electrons_[i];
+        s.ptEl[i] = ElPtVar(e, ev);
+        if (std::fabs(e.Eta()) < 2.5f && s.ptEl[i] > 10.f) {
+            s.elLoose.push_back(i);
+            if (s.ptEl[i] > 15.f) s.elLoosePt15.push_back(i);
+        }
+    }
+    const auto &pm = s.ptMu;
+    const auto &pe = s.ptEl;
+    std::sort(s.muLoose.begin(), s.muLoose.end(), [&](std::size_t a, std::size_t b) { return pm[a] > pm[b]; });
+    std::sort(s.elLoose.begin(), s.elLoose.end(), [&](std::size_t a, std::size_t b) { return pe[a] > pe[b]; });
+    std::sort(s.elLoosePt15.begin(), s.elLoosePt15.end(), [&](std::size_t a, std::size_t b) { return pe[a] > pe[b]; });
+    for (const auto i : s.muLoose)
+        if (muBits_[i] & kTight) s.muTight.push_back(i);
+    for (const auto i : s.elLoose)
+        if ((elBits_[i] & kTight) && pe[i] > 15.f) s.elTightPt15.push_back(i);
+}
+
+float HcToWABase::NormWeight(const Event &ev) {
+    if (lumi_ < 0.f) lumi_ = IsDATA ? 1.f : ev.GetTriggerLumi("Full");
+    return IsDATA ? 1.f : MCweight() * lumi_;
+}
+
+void HcToWABase::LoadLeptons() {
+    muons_ = GetAllMuonViews();
+    electrons_ = GetAllElectronViews();
+    EvaluateMuonIDs(muons_, muBits_);
+    EvaluateElectronIDs(electrons_, Rho_fixedGridRhoFastjetAll, elBits_);
+}
+
+bool HcToWABase::PassFiltersAndVetoMap(const Event &ev) {
+    jets_ = GetAllJetViews();
+    if (!PassEventFilters(jets_, ev)) return false;
+    return PassJetVetoMap(jets_, "jetvetomap");
+}
+
+SelectedJetViewCollection HcToWABase::AnalysisJets(EvtVar v, const std::vector<std::size_t> &elVeto,
+                                                   const std::vector<std::size_t> &muVeto) const {
+    const auto jes = JesVar(v), jer = JerVar(v);
+    const auto idx = SelectJetIndices(jets_, TightJetSeed(jets_), JetView::JetID::NOCUT, 20.f, 2.5f, jes, jer);
+    return SelectJetViews(jets_, JetsVetoLeptonInside(jets_, idx, electrons_, elVeto, muons_, muVeto, 0.4f), jes,
+                          jer);
+}
+
+void HcToWABase::LaneMETxy(EvtVar v, const Event &ev, double &px, double &py) const {
+    using V = MyCorrection::variation;
+    RequireCacheEvent();
+    if (!metNomHas_) {
+        metRawNom_ = ev.GetMETVector(Event::MET_Type::PUPPI);
+        Particle z1, z2, z3;
+        PropagateJetSystToMET(jets_, z1);
+        PropagateMuonCorrToMET(muons_, z2);
+        PropagateElectronCorrToMET(electrons_, z3);
+        metNom_ = {z1.Px(), z1.Py(), z2.Px(), z2.Py(), z3.Px(), z3.Py()};
+        metNomHas_ = true;
+    }
+    Particle raw;
+    if (v == EvtVar::UnclusteredEnUp)
+        raw = ev.GetMETVector(Event::MET_Type::PUPPI, SKNano::Variation::up, Event::MET_Syst::UE);
+    else if (v == EvtVar::UnclusteredEnDown)
+        raw = ev.GetMETVector(Event::MET_Type::PUPPI, SKNano::Variation::down, Event::MET_Syst::UE);
+    else
+        raw = metRawNom_;
+    double jx = metNom_[0], jy = metNom_[1], mx = metNom_[2], my = metNom_[3], ex = metNom_[4], ey = metNom_[5];
+    if (IsJetVar(v)) {
+        Particle z;
+        PropagateJetSystToMET(jets_, z, JesVar(v), JerVar(v));
+        jx = z.Px(); jy = z.Py();
+    } else if (IsMuonVar(v)) {
+        const V sc = v == EvtVar::MuonEnUp ? V::up : (v == EvtVar::MuonEnDown ? V::down : V::nom);
+        const V rs = v == EvtVar::MuonResUp ? V::up : (v == EvtVar::MuonResDown ? V::down : V::nom);
+        Particle z;
+        PropagateMuonCorrToMET(muons_, z, sc, rs);
+        mx = z.Px(); my = z.Py();
+    } else if (IsElectronVar(v)) {
+        const V sc = v == EvtVar::ElectronEnUp ? V::up : (v == EvtVar::ElectronEnDown ? V::down : V::nom);
+        const V rs = v == EvtVar::ElectronResUp ? V::up : (v == EvtVar::ElectronResDown ? V::down : V::nom);
+        Particle z;
+        PropagateElectronCorrToMET(electrons_, z, sc, rs);
+        ex = z.Px(); ey = z.Py();
+    }
+    px = raw.Px() + jx + mx + ex;
+    py = raw.Py() + jy + my + ey;
+}
+
+int HcToWABase::OddChargeMuon(const std::vector<std::size_t> &mu) const {
+    int os = -1;
+    for (int a = 0; a < 3; ++a)
+        if (muons_[mu[a]].Charge() != muons_[mu[(a + 1) % 3]].Charge() &&
+            muons_[mu[a]].Charge() != muons_[mu[(a + 2) % 3]].Charge()) os = a;
+    return os;
+}
+
+void HcToWABase::MuonIDSFProduct(const std::vector<std::size_t> &mu, bool allVar, std::array<float, 3> &out) const {
+    float n = 1.f, u = 1.f, d = 1.f;
+    for (const auto i : mu) {
+        const auto m = muons_[i];
+        n *= MuonIDSFCached(i, m, 0);
+        if (allVar) {
+            u *= MuonIDSFCached(i, m, 1);
+            d *= MuonIDSFCached(i, m, 2);
+        }
+    }
+    out = {n, allVar ? u : n, allVar ? d : n};
+}
+
+void HcToWABase::ElectronIDSFProduct(const std::vector<std::size_t> &el, bool allVar, std::array<float, 3> &out) const {
+    float n = 1.f, u = 1.f, d = 1.f;
+    for (const auto i : el) {
+        const auto e = electrons_[i];
+        n *= ElectronIDSFCached(i, e, 0);
+        if (allVar) {
+            u *= ElectronIDSFCached(i, e, 1);
+            d *= ElectronIDSFCached(i, e, 2);
+        }
+    }
+    out = {n, allVar ? u : n, allVar ? d : n};
+}
+
+void HcToWABase::ElectronRecoSFProduct(const std::vector<std::size_t> &el, bool allVar, std::array<float, 3> &out) const {
+    float n = 1.f, u = 1.f, d = 1.f;
+    for (const auto i : el) {
+        const auto e = electrons_[i];
+        n *= ElectronRecoSFCached(i, e, 0);
+        if (allVar) {
+            u *= ElectronRecoSFCached(i, e, 1);
+            d *= ElectronRecoSFCached(i, e, 2);
+        }
+    }
+    out = {n, allVar ? u : n, allVar ? d : n};
+}
+
+void HcToWABase::LoadFakeRates() {
+    const std::string path = ModuleDataPath("2024/FakeRate/fakerate_HcToWA.json");
+    frSet_ = correction::CorrectionSet::from_file(path);
+    frMu_ = frSet_->at("FakeRate_Muon");
+    frEl_ = frSet_->at("FakeRate_Electron");
+    cout << "[HcToWABase] fake rates from " << path << endl;
+}
+
+float HcToWABase::FakeRate(bool muon, float absEta, float ptcorr, const std::string &key) const {
+    const auto &c = muon ? frMu_ : frEl_;
+    if (!c) throw SKNano::LogicError("[HcToWABase] fake rates not loaded (LoadFakeRates)");
+    static thread_local std::vector<correction::Variable::Type> args(3);
+    args[0] = static_cast<double>(absEta);
+    args[1] = static_cast<double>(ptcorr);
+    args[2] = key;
+    return static_cast<float>(c->evaluate(args));
 }

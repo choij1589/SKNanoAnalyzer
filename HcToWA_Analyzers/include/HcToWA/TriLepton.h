@@ -115,6 +115,7 @@
 
 #include <HcToWA/GenLeptonType.h>
 #include <HcToWA/HcToWABase.h>
+#include <HcToWA/TriLepHists.h>
 #include "SystematicHelper.h"
 
 #include <TLorentzVector.h>
@@ -139,34 +140,18 @@ public:
         kCentral = 0, kDYGVeto, kNonprompt, kNonpromptUp, kNonpromptDown,
         kNonpromptMuUp, kNonpromptMuDown, kNonpromptElUp, kNonpromptElDown, kNLane
     };
-    // Event-loop variations (SR RNTuples only; names as DiLepton).
-    enum class EvtVar : int {
-        Central = 0,
-        JetResUp, JetResDown, JetEnUp, JetEnDown,
-        ElectronResUp, ElectronResDown, ElectronEnUp, ElectronEnDown,
-        MuonEnUp, MuonEnDown, MuonResUp, MuonResDown,
-        UnclusteredEnUp, UnclusteredEnDown,
-        N
-    };
+    // Event-loop variations of the SR RNTuples: HcToWABase::EvtVar.
     // MC weight factors of the SR RNTuple weight fields.
     enum WFactor : int { kWPU = 0, kWMuID, kWElID, kWElReco, kWTrig, kWBTag, kNWFactors };
-    enum Var : int {
-        kM3l = 0, kPairMass, kPairLowM, kPairHighM, kMu1Pt, kMu2Pt, kMu3Pt, kMu1Eta, kMu2Eta,
-        kMu3Eta, kElPt, kElScEta, kNJets, kNBJets, kMET, kZMass, kNonZPt, kNonZEta, kJet1Pt, kJet1Eta, kNVar
-    };
 
 private:
-    struct VarHists { std::array<Hist1DHandle, kNVar> h; };
+    using VarHists = HcToWATriLep::VarHists; // histogram set (TriLepHists.h)
+    using Vals = HcToWATriLep::Vals;
     struct TruthHists {
         Hist1DHandle category;
         Hist1DHandle lepType;
         Hist2DHandle elTypeVsFlav;
     };
-    struct Vals {
-        float v[kNVar];
-        bool has[kNVar];
-    };
-
     // Selected objects and derived quantities of one lane.
     struct Cand {
         int ch = -1;
@@ -227,7 +212,7 @@ private:
     void ProcessCentral(const Event &ev, float w0, const Cand &c);
     float MCWeight(const Event &ev, float w0, const Cand &c, bool allVar,
                    std::array<std::array<float, kNBTagLanes>, kNWFactors> &fv) const;
-    void LaneMET(EvtVar v, const Event &ev, float &pt, float &phi);
+    void LaneMET(EvtVar v, const Event &ev, float &pt, float &phi) const;
     bool PassChannelTrigger(int ch, const Event &ev);
     int LeptonType(bool electron, std::size_t rawIdx);
     void BookTrees();
@@ -238,9 +223,6 @@ private:
     void LooseNotTight(const Cand &c, std::vector<LNT> &lnt) const;
     void FindGenAMuons();
     int MatchedPair(const Cand &c) const;
-    void Book(VarHists &vh, const std::string &dir);
-    static void Fill(VarHists &vh, const Vals &x, float w);
-    float Rate(bool muon, float absEta, float ptcorr, const std::string &key) const;
     float LeadingLHEPhotonPt();
     bool GenPhotonInDYGPhaseSpace();
 
@@ -257,32 +239,21 @@ private:
     TreeVals tv_;                                       //!
     Cand cand_;                                         //!
     std::vector<int> genAMu_;                           //! generator muons from A (signal)
-    std::vector<float> lanePtMu_, lanePtEl_;            //! lane pT per raw lepton index
+    LeptonSel lepSel_;                                  //! leptons of the current lane
     // per-event caches (PLAN_Optimization Tier 1): trigger decisions, truth types, nominal MET pieces
     static constexpr int kTypeUnset = -1000;
     std::int8_t trigEMu_ = -1, trigDblMu_ = -1;         //! -1 not evaluated
     bool truthReady_ = false;                           //!
     std::vector<int> muType_, elType_;                  //! GenLeptonType per raw index
-    bool metNomReady_ = false;                          //!
-    Particle metRawNom_;                                //!
-    std::array<double, 6> metNom_{};                    //! jet, muon, electron pieces (px, py)
     bool isConvSample_ = false, isDY2J_ = false, hasLHEPhoton_ = false; //!
     float stitchMax_ = -1.f; //! upper LHE photon pT (< 0: none)
-    float lumi_ = -1.f;      //!
     std::array<Hist1DHandle, kNCh> cutflow_, cutflowLNT_, truthPre_; //! truthPre_: category before the conversion filter (MC)
     std::array<std::array<std::array<VarHists, kNLane>, kNReg>, kNCh> h_; //!
     std::array<std::array<bool, kNLane>, kNReg> booked_{}; //!
     std::array<std::array<TruthHists, kNReg>, kNCh> truth_; //!
     Hist1DHandle hLHEPhoPt_, hLHEPhoDRl_, hLHEPhoEta_, hGenPhoPt_, hGenPhoDRl_, hStitch_; //!
-    std::unique_ptr<correction::CorrectionSet> frSet_; //!
-    correction::Correction::Ref frMu_, frEl_; //!
     GenLeptonType truthTool_; //!
     GenViewCollection gens_;  //!
-    MuonViewCollection muons_;         //!
-    ElectronViewCollection electrons_; //!
-    JetViewCollection jets_;           //!
-    std::vector<std::uint8_t> muBits_; //!
-    std::vector<std::uint8_t> elBits_; //!
 };
 
 #endif

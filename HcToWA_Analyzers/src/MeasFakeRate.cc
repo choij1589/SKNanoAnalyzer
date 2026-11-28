@@ -33,21 +33,20 @@ const std::vector<std::string> kCls2MC = {"prompt", "nonprompt"};
 const char *kCtlName[5] = {"MT", "MET", "pt", "abseta", "nPVsGood"};
 const char *kCtlZName[2] = {"nPVsGood", "ptLead"};
 
-inline float DeltaR(float eta1, float phi1, float eta2, float phi2) {
-    const float deta = eta1 - eta2;
-    float dphi = std::fabs(phi1 - phi2);
-    if (dphi > static_cast<float>(M_PI)) dphi = 2.f * static_cast<float>(M_PI) - dphi;
-    return std::sqrt(deta * deta + dphi * dphi);
-}
-inline float DeltaPhi(float a, float b) {
-    float d = std::fabs(a - b);
-    if (d > static_cast<float>(M_PI)) d = 2.f * static_cast<float>(M_PI) - d;
-    return d;
-}
+// dR and |dphi| of the framework (SKNano::Geometry; the same values as the earlier local
+// |dphi| -> 2 pi - |dphi| fold for phi in [-pi, pi])
+using SKNano::Geometry::DeltaR;
+inline float AbsDeltaPhi(float a, float b) { return std::fabs(SKNano::Geometry::DeltaPhi(a, b)); }
 
-V JesVar(int lane) { return lane == MeasFakeRate::kJESUp ? V::up : (lane == MeasFakeRate::kJESDown ? V::down : V::nom); }
-V JerVar(int lane) { return lane == MeasFakeRate::kJERUp ? V::up : (lane == MeasFakeRate::kJERDown ? V::down : V::nom); }
-bool IsJetLane(int lane) { return lane >= MeasFakeRate::kJESUp && lane <= MeasFakeRate::kJERDown; }
+// event-loop lane of the HcToWABase objects for each prompt-MC lane (the PU lanes are Central)
+using EvtVar = HcToWABase::EvtVar;
+const EvtVar kLaneVar[MeasFakeRate::kNLanes] = {
+    EvtVar::JetEnUp, EvtVar::JetEnDown, EvtVar::JetResUp, EvtVar::JetResDown,
+    EvtVar::UnclusteredEnUp, EvtVar::UnclusteredEnDown,
+    EvtVar::MuonEnUp, EvtVar::MuonEnDown, EvtVar::MuonResUp, EvtVar::MuonResDown,
+    EvtVar::ElectronEnUp, EvtVar::ElectronEnDown, EvtVar::ElectronResUp, EvtVar::ElectronResDown,
+    EvtVar::Central, EvtVar::Central};
+EvtVar LaneVar(int lane) { return lane < 0 ? EvtVar::Central : kLaneVar[lane]; }
 
 } // namespace
 
@@ -93,7 +92,7 @@ void MeasFakeRate::BookMode(Mode &m) {
             for (int s = 0; s < kNSels; ++s)
                 for (int c = 0; c < nCls_; ++c) {
                     for (int r = 0; r < kNRegions; ++r)
-                        m.h2[I2(m, p, r, id, s, c)] =
+                        m.h2[I2(p, r, id, s, c)] =
                             Hists(pl + "/" + kRegionName[r] + "/" + kIDName[id] + "/" + kSelName[s] + "/" + cls[c])
                                 .Book2D("ptcorr_abseta", nEta, kEtaEdges.data(), nPt, kPtCorrEdges.data());
                     for (int sign = 0; sign < 2; ++sign)
@@ -133,24 +132,7 @@ void MeasFakeRate::BookMode(Mode &m) {
 }
 
 float MeasFakeRate::LepPt(bool muon, std::size_t i, int lane) const {
-    if (muon) {
-        const auto m = muons_[i];
-        switch (lane) {
-        case kMuEnUp: return m.MomentumScaleUp();
-        case kMuEnDown: return m.MomentumScaleDown();
-        case kMuResUp: return m.MomentumResUp();
-        case kMuResDown: return m.MomentumResDown();
-        default: return m.Pt();
-        }
-    }
-    const auto e = electrons_[i];
-    switch (lane) {
-    case kElEnUp: return e.ScaleUpPt();
-    case kElEnDown: return e.ScaleDownPt();
-    case kElResUp: return e.SmearUpPt();
-    case kElResDown: return e.SmearDownPt();
-    default: return e.Pt();
-    }
+    return muon ? MuPtVar(muons_[i], LaneVar(lane)) : ElPtVar(electrons_[i], LaneVar(lane));
 }
 
 // 0 prompt, 1 conv, 2 b, 3 c, 4 light, 5 other (MC only).
@@ -188,12 +170,9 @@ void MeasFakeRate::ComputeKin(const Mode &m, const std::vector<std::size_t> &lep
     for (std::size_t i = 0; i < lep.size() && i < 2; ++i) k.lepPt[i] = LepPt(m.muon, lep[i], lane);
     const float eta0 = m.muon ? muons_[lep[0]].Eta() : electrons_[lep[0]].Eta();
     const float phi0 = m.muon ? muons_[lep[0]].Phi() : electrons_[lep[0]].Phi();
-    if (lane < 0 || IsJetLane(lane)) {
-        const V jes = lane < 0 ? V::nom : JesVar(lane), jer = lane < 0 ? V::nom : JerVar(lane);
-        auto idx = SelectJetIndices(jets_, TightJetSeed(jets_), JetView::JetID::NOCUT, 20.f, 2.5f, jes, jer);
-        idx = RemoveOverlapIndices(jets_, idx, electrons_, elLoose_, 0.4f);
-        idx = RemoveOverlapIndices(jets_, idx, muons_, muLoose_, 0.4f);
-        const auto sj = SelectJetViews(jets_, std::move(idx), jes, jer);
+    const EvtVar v = LaneVar(lane);
+    if (lane < 0 || IsJetVar(v)) {
+        const auto sj = AnalysisJets(v, lepSel_.elLoose, lepSel_.muLoose);
         k.awayPt = -1.f;
         k.nB = 0;
         std::vector<BTagJet> bj;
@@ -213,30 +192,10 @@ void MeasFakeRate::ComputeKin(const Mode &m, const std::vector<std::size_t> &lep
             k.btagW = out[kBTagNom];
         }
     }
-    // MET: raw PUPPI + corrections propagated from jets, muons, electrons (as DiLepton).
-    Particle raw = rawMET_;
-    if (lane == kUEUp) raw = ev.GetMETVector(Event::MET_Type::PUPPI, SKNano::Variation::up, Event::MET_Syst::UE);
-    if (lane == kUEDown) raw = ev.GetMETVector(Event::MET_Type::PUPPI, SKNano::Variation::down, Event::MET_Syst::UE);
-    double jx = dMetJetNom_[0], jy = dMetJetNom_[1], mx = dMetMuNom_[0], my = dMetMuNom_[1],
-           ex = dMetElNom_[0], ey = dMetElNom_[1];
-    if (IsJetLane(lane)) {
-        Particle z;
-        PropagateJetSystToMET(jets_, z, JesVar(lane), JerVar(lane));
-        jx = z.Px(); jy = z.Py();
-    } else if (lane >= kMuEnUp && lane <= kMuResDown) {
-        Particle z;
-        const V s = lane == kMuEnUp ? V::up : (lane == kMuEnDown ? V::down : V::nom);
-        const V r = lane == kMuResUp ? V::up : (lane == kMuResDown ? V::down : V::nom);
-        PropagateMuonCorrToMET(muons_, z, s, r);
-        mx = z.Px(); my = z.Py();
-    } else if (lane >= kElEnUp && lane <= kElResDown) {
-        Particle z;
-        const V s = lane == kElEnUp ? V::up : (lane == kElEnDown ? V::down : V::nom);
-        const V r = lane == kElResUp ? V::up : (lane == kElResDown ? V::down : V::nom);
-        PropagateElectronCorrToMET(electrons_, z, s, r);
-        ex = z.Px(); ey = z.Py();
-    }
-    const double px = raw.Px() + jx + mx + ex, py = raw.Py() + jy + my + ey;
+    // MET: raw PUPPI + corrections propagated from jets, muons, electrons (HcToWABase::LaneMETxy, as
+    // DiLepton; the nominal pieces are now kept in double precision)
+    double px = 0., py = 0.;
+    LaneMETxy(v, ev, px, py);
     k.metPt = static_cast<float>(std::hypot(px, py));
     k.metPhi = static_cast<float>(std::atan2(py, px));
 }
@@ -255,60 +214,38 @@ void MeasFakeRate::executeEvent() {
     }
     if (!any) return;
 
-    if (lumi_ < 0.f) lumi_ = IsDATA ? 1.f : ev.GetTriggerLumi("Full");
-    float w0 = 1.f;
+    float w0 = NormWeight(ev);
     if (!IsDATA) {
         pu_[0] = myCorr->GetPUWeight(ev.nTrueInt(), V::nom);
         pu_[1] = promptMC_ ? myCorr->GetPUWeight(ev.nTrueInt(), V::up) : pu_[0];
         pu_[2] = promptMC_ ? myCorr->GetPUWeight(ev.nTrueInt(), V::down) : pu_[0];
         // No top pT reweighting in the search analysis (user 2026-11-27).
-        wGenLumi_ = MCweight() * lumi_;
+        wGenLumi_ = w0;
         w0 = wGenLumi_ * pu_[0];
     }
     if (doMu_) mu_.cutflow.Fill(0., w0);
     if (doEl_) el_.cutflow.Fill(0., w0);
 
     // 2. Event filters, jet veto map.
-    jets_ = GetAllJetViews();
-    if (!PassEventFilters(jets_, ev)) return;
-    if (!PassJetVetoMap(jets_, "jetvetomap")) return;
+    if (!PassFiltersAndVetoMap(ev)) return;
     if (doMu_) mu_.cutflow.Fill(1., w0);
     if (doEl_) el_.cutflow.Fill(1., w0);
 
     // 3. One lepton pass: loose leptons with pT > 10 GeV (corrected), pT-sorted.
-    muons_ = GetAllMuonViews();
-    electrons_ = GetAllElectronViews();
-    EvaluateMuonIDs(muons_, muBits_);
-    EvaluateElectronIDs(electrons_, Rho_fixedGridRhoFastjetAll, elBits_);
-    muLoose_.clear();
-    elLoose_.clear();
-    for (std::size_t i = 0; i < muBits_.size(); ++i)
-        if ((muBits_[i] & kLoose) && std::fabs(muons_[i].Eta()) < 2.4f && muons_[i].Pt() > 10.f) muLoose_.push_back(i);
-    for (std::size_t i = 0; i < elBits_.size(); ++i)
-        if ((elBits_[i] & kLoose) && std::fabs(electrons_[i].Eta()) < 2.5f && electrons_[i].Pt() > 10.f) elLoose_.push_back(i);
-    std::sort(muLoose_.begin(), muLoose_.end(), [&](std::size_t a, std::size_t b) { return muons_[a].Pt() > muons_[b].Pt(); });
-    std::sort(elLoose_.begin(), elLoose_.end(), [&](std::size_t a, std::size_t b) { return electrons_[a].Pt() > electrons_[b].Pt(); });
-    const bool muCand = doMu_ && elLoose_.empty() && (muLoose_.size() == 1 || muLoose_.size() == 2);
-    const bool elCand = doEl_ && muLoose_.empty() && (elLoose_.size() == 1 || elLoose_.size() == 2);
+    LoadLeptons();
+    BuildLeptonSel(EvtVar::Central, lepSel_);
+    const auto &muLoose = lepSel_.muLoose, &elLoose = lepSel_.elLoose;
+    const bool muCand = doMu_ && elLoose.empty() && (muLoose.size() == 1 || muLoose.size() == 2);
+    const bool elCand = doEl_ && muLoose.empty() && (elLoose.size() == 1 || elLoose.size() == 2);
     if (!muCand && !elCand) return;
 
-    // 4. Shared per-event inputs, only for candidate events.
-    rawMET_ = ev.GetMETVector(Event::MET_Type::PUPPI);
-    {
-        Particle z1, z2, z3;
-        PropagateJetSystToMET(jets_, z1);
-        PropagateMuonCorrToMET(muons_, z2);
-        PropagateElectronCorrToMET(electrons_, z3);
-        dMetJetNom_[0] = z1.Px(); dMetJetNom_[1] = z1.Py();
-        dMetMuNom_[0] = z2.Px(); dMetMuNom_[1] = z2.Py();
-        dMetElNom_[0] = z3.Px(); dMetElNom_[1] = z3.Py();
-    }
+    // 4. Candidate events (the nominal MET pieces are cached by LaneMETxy).
     if (muCand) RunMode(mu_, ev, w0);
     if (elCand) RunMode(el_, ev, w0);
 }
 
 void MeasFakeRate::RunMode(Mode &m, const Event &ev, float w0) {
-    const std::vector<std::size_t> &lep = m.muon ? muLoose_ : elLoose_;
+    const std::vector<std::size_t> &lep = m.muon ? lepSel_.muLoose : lepSel_.elLoose;
     const std::vector<std::uint8_t> &bits = m.muon ? muBits_ : elBits_;
     const bool single = lep.size() == 1;
     if (single && !m.muon && !(electrons_[lep[0]].Pt() > 15.f)) return;
@@ -340,9 +277,9 @@ void MeasFakeRate::RunMode(Mode &m, const Event &ev, float w0) {
     const int nP = static_cast<int>(m.paths.size());
 
     // Quantities per lane for the single-lepton region and the Z region.
-    auto ptcorrOf = [&](float pt) { return pt * (1.f + std::max(0.f, relIso(lep[0]) - 0.1f)); };
+    auto ptcorrOf = [&](float pt) { return PtCorr(pt, relIso(lep[0])); };
     auto mtOf = [&](float pt, const Kin &kk) {
-        return std::sqrt(2.f * pt * kk.metPt * (1.f - std::cos(DeltaPhi(lepPhi(lep[0]), kk.metPhi))));
+        return std::sqrt(2.f * pt * kk.metPt * (1.f - std::cos(AbsDeltaPhi(lepPhi(lep[0]), kk.metPhi))));
     };
     auto mllOf = [&](const Kin &kk) {
         TLorentzVector a, b;
@@ -370,7 +307,7 @@ void MeasFakeRate::RunMode(Mode &m, const Event &ev, float w0) {
                     if (!PassSel(s, k)) continue;
                     const float w = s == kBTag ? w0 * k.btagW : w0;
                     for (int r = 0; r < kNRegions; ++r)
-                        if (inReg[r]) m.h2[I2(m, p, r, id, s, cls)].Fill(aeta, ptcorr, w);
+                        if (inReg[r]) m.h2[I2(p, r, id, s, cls)].Fill(aeta, ptcorr, w);
                     if (s != kNom) continue;
                     filled = true;
                     for (int r = 0; r < kNRegions; ++r) {

@@ -6,11 +6,7 @@
 #include <cstdlib>
 
 namespace {
-float DR(float eta1, float phi1, float eta2, float phi2) {
-    const float de = eta1 - eta2;
-    const float dp = static_cast<float>(TVector2::Phi_mpi_pi(phi1 - phi2));
-    return std::sqrt(de * de + dp * dp);
-}
+float DR(float eta1, float phi1, float eta2, float phi2) { return GenLeptonType::DeltaR(eta1, phi1, eta2, phi2); }
 } // namespace
 
 void GenLeptonType::SetEvent(const GenViewCollection *gens) {

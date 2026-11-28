@@ -40,12 +40,9 @@ std::vector<float> PtEdges() {
 const std::vector<float> kPtEdges = PtEdges();
 const std::vector<float> kPairEtaEdges = {0.f, 0.9f, 1.2f, 2.1f, 2.4f, 2.5f};
 
-inline float DeltaR(float eta1, float phi1, float eta2, float phi2) {
-    const float deta = eta1 - eta2;
-    float dphi = std::fabs(phi1 - phi2);
-    if (dphi > static_cast<float>(M_PI)) dphi = 2.f * static_cast<float>(M_PI) - dphi;
-    return std::sqrt(deta * deta + dphi * dphi);
-}
+// dR of the framework (SKNano::Geometry; the same values as the earlier local |dphi| -> 2 pi - |dphi|
+// fold for phi in [-pi, pi])
+using SKNano::Geometry::DeltaR;
 
 // A trigger object of type `id` within kTrigDR of (eta, phi) carrying all `bits`
 // and with pT > minPt.
@@ -119,61 +116,28 @@ void MeasTrigEff::Fill1(const std::string &key, float x, float w) {
     it->second.Fill(x, w);
 }
 
-// As DiLepton::BuildLeptons (central): loose/tight from our IDs, muons |eta| < 2.4,
-// electrons |eta| < 2.5, corrected pT > 10 GeV, tight electrons pT > 15 GeV.
-void MeasTrigEff::BuildLeptons(Leptons &out) const {
-    std::vector<std::pair<float, std::size_t>> tmp;
-    for (std::size_t i = 0; i < muBits_.size(); ++i) {
-        if (!(muBits_[i] & kLoose)) continue;
-        const auto m = muons_[i];
-        if (!(std::fabs(m.Eta()) < 2.4f) || !(m.Pt() > 10.f)) continue;
-        tmp.emplace_back(m.Pt(), i);
-    }
-    std::sort(tmp.begin(), tmp.end(), [](const auto &a, const auto &b) { return a.first > b.first; });
-    for (const auto &p : tmp) {
-        out.muLoose.push_back(p.second);
-        if (muBits_[p.second] & kTight) out.muTight.push_back(p.second);
-    }
-    tmp.clear();
-    for (std::size_t i = 0; i < elBits_.size(); ++i) {
-        if (!(elBits_[i] & kLoose)) continue;
-        const auto e = electrons_[i];
-        if (!(std::fabs(e.Eta()) < 2.5f) || !(e.Pt() > 10.f)) continue;
-        tmp.emplace_back(e.Pt(), i);
-    }
-    std::sort(tmp.begin(), tmp.end(), [](const auto &a, const auto &b) { return a.first > b.first; });
-    for (const auto &p : tmp) {
-        out.elLoose.push_back(p.second);
-        if ((elBits_[p.second] & kTight) && p.first > 15.f) out.elTight.push_back(p.second);
-    }
-}
-
 void MeasTrigEff::executeEvent() {
     Event ev = GetEvent();
-    if (lumi_ < 0.f) lumi_ = IsDATA ? 1.f : ev.GetTriggerLumi("Full");
-    const float w = IsDATA ? 1.f : MCweight() * lumi_ * myCorr->GetPUWeight(ev.nTrueInt(), V::nom);
+    const float w0 = NormWeight(ev);
+    const float w = IsDATA ? 1.f : w0 * myCorr->GetPUWeight(ev.nTrueInt(), V::nom);
     cutflow_.Fill(0., w);
-    jets_ = GetAllJetViews();
-    if (!PassEventFilters(jets_, ev)) return;
-    if (!PassJetVetoMap(jets_, "jetvetomap")) return;
+    if (!PassFiltersAndVetoMap(ev)) return;
     cutflow_.Fill(1., w);
-    muons_ = GetAllMuonViews();
-    electrons_ = GetAllElectronViews();
-    EvaluateMuonIDs(muons_, muBits_);
-    EvaluateElectronIDs(electrons_, Rho_fixedGridRhoFastjetAll, elBits_);
-    Leptons lep;
-    BuildLeptons(lep);
+    LoadLeptons();
+    // as DiLepton (central): loose / tight, |eta| < 2.4 (2.5), corrected pT > 10 GeV, tight electrons > 15 GeV
+    LeptonSel lep;
+    BuildLeptonSel(EvtVar::Central, lep);
     const auto tos = GetAllTrigObjViews();
     if ((measElLegs_ || measMuLegs_ || measEMuPair_) && lep.muTight.size() == 1 && lep.muLoose.size() == 1 &&
-        lep.elTight.size() == 1 && lep.elLoose.size() == 1)
+        lep.elTightPt15.size() == 1 && lep.elLoose.size() == 1)
         EMuEvent(ev, tos, lep, w);
     if (measDblMuPair_ && lep.muTight.size() == 2 && lep.muLoose.size() == 2 && lep.elLoose.empty())
         DblMuEvent(ev, tos, lep, w);
 }
 
-void MeasTrigEff::EMuEvent(const Event &ev, const TrigObjViewCollection &tos, const Leptons &lep, float w) {
+void MeasTrigEff::EMuEvent(const Event &ev, const TrigObjViewCollection &tos, const LeptonSel &lep, float w) {
     const auto m = muons_[lep.muTight[0]];
-    const auto e = electrons_[lep.elTight[0]];
+    const auto e = electrons_[lep.elTightPt15[0]];
     if (!(DeltaR(m.Eta(), m.Phi(), e.Eta(), e.Phi()) > 0.4f)) return;
     cutflow_.Fill(2., w);
     const bool os = m.Charge() * e.Charge() < 0;
@@ -260,11 +224,11 @@ void MeasTrigEff::EMuEvent(const Event &ev, const TrigObjViewCollection &tos, co
     }
 }
 
-void MeasTrigEff::DblMuEvent(const Event &ev, const TrigObjViewCollection &tos, const Leptons &lep, float w) {
+void MeasTrigEff::DblMuEvent(const Event &ev, const TrigObjViewCollection &tos, const LeptonSel &lep, float w) {
     const auto m1 = muons_[lep.muTight[0]];
     const auto m2 = muons_[lep.muTight[1]];
     if (!(m1.Charge() * m2.Charge() < 0)) return;
-    if (!(m1.Pt() > 20.f && m2.Pt() > 10.f)) return;
+    if (!PassDblMuPlateau(m1.Pt(), m2.Pt())) return;
     if (!((m1.P4() + m2.P4()).M() > 50.f)) return;
     if (!(DeltaR(m1.Eta(), m1.Phi(), m2.Eta(), m2.Phi()) > 0.3f)) return;
     cutflow_.Fill(5., w);
