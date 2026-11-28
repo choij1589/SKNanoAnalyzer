@@ -194,6 +194,14 @@ public:
         // after Field()/MakeField() and before the first Fill().
         RNTupleHandle &SetHalfPrecision(std::string_view name);
 
+        // Store every float/double leaf under `name` as an nBits integer
+        // quantized in [minValue, maxValue] (RNTuple kReal32Quant; readers get
+        // floats back).  Values outside the range are undefined behaviour in
+        // ROOT: the caller keeps them inside.  Call it after Field() and
+        // before the first Fill().  Local patch (HcToWA_Run3, 2026-11-28).
+        RNTupleHandle &SetQuantized(std::string_view name, std::size_t nBits,
+                                    double minValue, double maxValue);
+
         // On-disk compression of this RNTuple (default: LZ4 level 1, the fast
         // path below).  Call it before the first Fill().  Local patch
         // (HcToWA_Run3, 2026-11-28): ZSTD level 5 for the analysis RNTuples.
@@ -817,6 +825,10 @@ protected:
     void FillRNTuple(const std::string &ntupleName);
     void MarkRNTupleFieldHalfPrecision(const std::string &ntupleName,
                                        const std::string &fieldName);
+    void MarkRNTupleFieldQuantized(const std::string &ntupleName,
+                                   const std::string &fieldName,
+                                   std::size_t nBits, double minValue,
+                                   double maxValue);
     void SetRNTupleCompression(
         const std::string &ntupleName,
         ROOT::RCompressionSetting::EAlgorithm::EValues algorithm, int level);

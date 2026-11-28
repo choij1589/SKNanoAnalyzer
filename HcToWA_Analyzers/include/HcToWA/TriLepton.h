@@ -98,6 +98,11 @@
 //         and pT_corr); 1 for all-tight events (not the -1 of the empty product),
 //       category (int, truth event category as truth/event_category), lep_genType
 //         (std::vector<int>, GenLeptonType per lepton, lepton order), signal: matchedPair.
+//   QuantObj (with SRTree and / or TrainTree; ChargedHiggsAnalysisV4 PLAN_Optimization O1, an option to
+//     compare): lep_eta, jet_eta stored 16-bit quantized in [-2.5, 2.5], lep_phi, jet_phi, MET_phi
+//     16-bit quantized in [-pi, pi] (values clamped into the range), lep_mass, jet_mass in half
+//     precision (RNTuple kReal32Quant / kReal16; readers get float). lep_pt, jet_pt, MET_pt, mass1/2,
+//     pT1/2 and the weights stay float32. Without the flag the RNTuples are unchanged.
 //   RunSyst: the event-loop lanes and the weight fields of SRTree (no extra histogram lanes).
 //   BTagEffHists: b-tag efficiency num/den histograms (HcToWABase::FillBTagEffHists, top level) for the
 //     jets of the tight MC events after the lepton selection and the conversion filter, weight
@@ -229,6 +234,7 @@ private:
     bool run1E2Mu_ = false, run3Mu_ = false; //!
     bool srTree_ = false, runSyst_ = false, btagEffHists_ = false, isSignal_ = false; //!
     bool trainTree_ = false; //!
+    bool quantObj_ = false;  //!
     bool dygPhase_ = false; //! current event in the DYG generator phase space
     std::unique_ptr<SystematicHelper> systHelper_; //!
     std::vector<EvtVar> activeEvtVars_;            //! Central first
