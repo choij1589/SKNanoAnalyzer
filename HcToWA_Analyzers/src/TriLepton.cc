@@ -579,11 +579,13 @@ bool TriLepton::SelectLane(EvtVar v, const Event &ev, float w0, Cand &c) {
         c.mass2 = c.pT2 = -1.f;
         c.pairMu = {{{{static_cast<int>(mu[0]), static_cast<int>(mu[1])}}, {{-1, -1}}}};
     } else if (ch == k2E1Mu) {
-        // ttZ CR: OS electrons, 60 < m(ee) < 120 GeV; Z candidate = the electron pair, the muon outside it
+        // OS electrons, m(ee) > 12 GeV (as the dimuon pairs); TTZ adds 60 < m(ee) < 120 GeV, ZG (Z -> e e
+        // gamma*, gamma* -> mu mu with one muon lost) m(ee) off the Z and m(e e mu) on it. Z candidate =
+        // the electron pair, the muon outside it
         if (electrons_[el[0]].Charge() + electrons_[el[1]].Charge() != 0) return false;
         const float mll = (pe[0] + pe[1]).M();
-        if (!(mll > 60.f && mll < 120.f)) return false;
-        onZ = std::fabs(mll - kMZ) < 10.f; // not used by the TTZ region
+        if (!(mll > 12.f)) return false;
+        onZ = std::fabs(mll - kMZ) < 10.f;
         allOffZ = !onZ;
         x.v[kPairMass] = mll; x.has[kPairMass] = true;
         x.v[kElPt] = pe[0].Pt(); x.has[kElPt] = true;
@@ -710,9 +712,10 @@ bool TriLepton::SelectLane(EvtVar v, const Event &ev, float w0, Cand &c) {
     const bool srCh = ch != k2E1Mu; // the SR channels e mu mu and mu mu mu
     inReg[kSR] = srCh && nJ >= 2 && nB >= 1;
     inReg[kZFake] = srCh && nJ >= 2 && nB == 0 && onZ;
-    inReg[kZG] = srCh && met < 40.f && nB == 0 && allOffZ && std::fabs(x.v[kM3l] - kMZ) < 10.f;
+    inReg[kZG] = met < 40.f && nB == 0 && allOffZ && std::fabs(x.v[kM3l] - kMZ) < 10.f; // also e e mu
     inReg[kWZ] = srCh && met > 40.f && nB == 0 && onZ;
-    inReg[kTTZ] = !srCh && nJ >= 2 && nB >= 1; // ttZ CR (e e mu): not blinded, no SR in this channel
+    // ttZ CR (e e mu): not blinded, no SR in this channel
+    inReg[kTTZ] = !srCh && nJ >= 2 && nB >= 1 && x.v[kPairMass] > 60.f && x.v[kPairMass] < 120.f;
     if (IsDATA && allTight) inReg[kSR] = false; // blinded
     if (!histEvt) inReg.fill(false);             // TrainTree-only MC events
     bool any = false;
