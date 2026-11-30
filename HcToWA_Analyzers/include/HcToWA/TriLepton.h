@@ -4,11 +4,11 @@
 // Trilepton analyzer for 2024 (ChargedHiggsAnalysisV4 docs/PLAN_ConvSF.md, decisions C1-C6 of
 // 2026-11-27): signal region and the Z+fake, Z gamma and WZ control regions of B2G-25-013
 // (old SKNano PyAnalyzers/PromptAnalyzer.py _selectSREvent / _selectCREvent and MatrixAnalyzer),
-// on the HcToWABase objects with the ClosFakeRate selection code. Central lane only (systematic
-// lanes only in the SR RNTuples, see SRTree).
+// on the HcToWABase objects with the ClosFakeRate selection code. Histograms: Central lane only (systematic
+// lanes only in the SR / SB RNTuples, see SRTree).
 //
 // Channels (user flags, any combination in one job): Run1E2Mu (e mu mu), Run3Mu (mu mu mu), Run2E1Mu
-// (e e mu, the ttZ control region only; see below). Data: MuonEG feeds e mu mu and e e mu, Muon0/1
+// (e e mu: the sideband SB_eemu and its Z gamma region; see below). Data: MuonEG feeds e mu mu and e e mu, Muon0/1
 // mu mu mu only.
 // Objects: loose (= veto) muons pT > 10 GeV, |eta| < 2.4; veto electrons loose pT > 10 GeV, loose
 //   electrons pT > 15 GeV, |eta| < 2.5; jets tight ID, pT > 20 GeV, |eta| < 2.5, dR > 0.4 from the
@@ -25,24 +25,26 @@
 //   ZG    MET < 40 GeV, 0 b jets, all OS pairs off-Z, |m(3l) - 91.2| < 10 GeV
 //   WZ    MET > 40 GeV, 0 b jets, an OS pair on-Z
 //   (channels 1E2MU and 3MU)
-// ttZ control region (channel 2E1MU, region TTZ; AN-25-154 tab:RegionComparison_ttZ, old SKNano
-//   PromptAnalyzer.py Run2E1Mu / TTZ2E1Mu; 2026-11-28): a final validation region of the background
-//   model, orthogonal to the SR (e e mu). Exactly 1 loose muon and 2 veto electrons that are both loose
+// e e mu sideband SB_eemu (channel 2E1MU, region SB; the ttZ region of AN-25-154 tab:RegionComparison_ttZ,
+//   old SKNano PromptAnalyzer.py Run2E1Mu / TTZ2E1Mu; renamed 2026-11-30: nonprompt-dominated): the
+//   blinded-GoF measurement region of the background model, orthogonal to the SR (e e mu). Exactly 1 loose muon and 2 veto electrons that are both loose
 //   with pT > 15 GeV (same objects as e mu mu); the EMu paths with (mu > 25 and e1 > 15 and e2 > 15) or
 //   ((e1 > 25 or e2 > 25) and mu > 10) GeV (raw pT, HcToWABase::PassEEMuPlateau); OS electrons with
-//   m(ee) > 12 GeV (pT_corr four-vectors, as m(mumu) of e mu mu); TTZ = 60 < m(ee) < 120 GeV, >= 2 jets,
+//   m(ee) > 12 GeV (pT_corr four-vectors, as m(mumu) of e mu mu); SB = 60 < m(ee) < 120 GeV, >= 2 jets,
 //   >= 1 b jet, no MET requirement.
 // e e mu conversion region (channel 2E1MU, region ZG; user, 2026-11-29): the ZG definition of e mu mu
 //   and mu mu mu (MET < 40 GeV, 0 b jets, m(ee) off-Z, |m(e e mu) - mZ| < 10 GeV): Z -> e e gamma*,
 //   gamma* -> mu mu with one muon lost, i.e. the muon conversion of the mu mu mu ConvSF in Z -> e e
-//   events (cross-check of that SF, size of the conversion background in e e mu). Same lanes as TTZ. Not blinded (data Central filled, data tight events also fill the
-//   preselection cutflow bins). Histograms only: Central lane (+ DYGVeto for DY 2J), the data nonprompt
-//   lanes (the electron and the muon rates both apply), truth/; no SR or Train RNTuple, no event-loop
-//   lane, no BTagEffHists entry. MC weight as e mu mu (EMu trigger SF over the muon and both
-//   electrons). Histograms (2E1MU/{TTZ,ZG}/<lane>): trilep_mass, pair_mass = ZCand_mass = m(e+e-),
+//   events (cross-check of that SF, size of the conversion background in e e mu). Not blinded (data Central
+//   filled, data tight events also fill the preselection cutflow bins). Histograms: Central lane (+ DYGVeto
+//   for DY 2J), the data nonprompt lanes (the electron and the muon rates both apply), truth/; no Train
+//   RNTuple, no BTagEffHists entry. MC weight as e mu mu (EMu trigger SF over the muon and both electrons).
+//   With SRTree (+ RunSyst): SB RNTuples SB_2E1MU_<lane> with the fields and lanes of the SR RNTuples
+//   (2026-11-30: full shape systematics in the SB fits); data: SB_2E1MU_Central (not blinded) and
+//   SB_2E1MU_Nonprompt. Histograms (2E1MU/{SB,ZG}/<lane>): trilep_mass, pair_mass = ZCand_mass = m(e+e-),
 //   muons_1_{pt,eta} and nonZLep_{pt,eta} = the muon, electrons_1/2_{pt,scEta} (by descending pT),
 //   jets_size, bjets_size, METv_pt, jets_1_{pt,eta}. Cutflow 2E1MU/cutflow: bins 0-4 as e mu mu
-//   (bin 3: OS electrons, m(ee) > 12 GeV), region bins 5 + kZG = 7, 5 + kTTZ = 9.
+//   (bin 3: OS electrons, m(ee) > 12 GeV), region bins 5 + kZG = 7, 5 + kSB = 9.
 // Lanes (directory <channel>/<region>/<lane>):
 //   MC, tight events: Central; DY 2J samples also DYGVeto (events with a generator photon in the
 //     DYGto2LG phase space removed: cross-check C1 (b)).
@@ -163,7 +165,7 @@ public:
     void executeEvent() override;
 
     enum Ch : int { k1E2Mu = 0, k3Mu, k2E1Mu, kNCh };
-    enum Region : int { kSR = 0, kZFake, kZG, kWZ, kTTZ, kNReg };
+    enum Region : int { kSR = 0, kZFake, kZG, kWZ, kSB, kNReg };
     enum Lane : int {
         kCentral = 0, kDYGVeto, kNonprompt, kNonpromptUp, kNonpromptDown,
         kNonpromptMuUp, kNonpromptMuDown, kNonpromptElUp, kNonpromptElDown, kNLane
@@ -236,8 +238,10 @@ private:
     };
 
     bool RunCh(int ch) const { return ch == k1E2Mu ? run1E2Mu_ : (ch == k3Mu ? run3Mu_ : run2E1Mu_); }
-    // region r exists in channel ch: 1E2MU and 3MU all but TTZ; 2E1MU TTZ and ZG (e e mu conversion CR)
-    static bool InChannel(int ch, int r) { return ch == k2E1Mu ? (r == kTTZ || r == kZG) : r != kTTZ; }
+    // region r exists in channel ch: 1E2MU and 3MU all but SB; 2E1MU SB and ZG (e e mu conversion CR)
+    static bool InChannel(int ch, int r) { return ch == k2E1Mu ? (r == kSB || r == kZG) : r != kSB; }
+    // region of the RNTuples of channel ch: SR (e mu mu, mu mu mu), SB (e e mu)
+    static int TreeRegion(int ch) { return ch == k2E1Mu ? kSB : kSR; }
     bool PassLeptonPreCheck() const;
     bool SelectLane(EvtVar v, const Event &ev, float w0, Cand &c);
     void ProcessCentral(const Event &ev, float w0, const Cand &c);

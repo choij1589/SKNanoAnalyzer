@@ -13,7 +13,7 @@
 namespace {
 
 const char *kChName[TriLepton::kNCh] = {"1E2MU", "3MU", "2E1MU"};
-const char *kRegName[TriLepton::kNReg] = {"SR", "ZFake", "ZG", "WZ", "TTZ"};
+const char *kRegName[TriLepton::kNReg] = {"SR", "ZFake", "ZG", "WZ", "SB"};
 const char *kLaneName[TriLepton::kNLane] = {"Central", "DYGVeto", "Nonprompt", "Nonprompt_Up",
                                             "Nonprompt_Down", "Nonprompt_Mu_Up", "Nonprompt_Mu_Down",
                                             "Nonprompt_El_Up", "Nonprompt_El_Down"};
@@ -27,7 +27,7 @@ const char *kNonpromptField[kNNonpromptLanes - 1] = {
     "weight_Nonprompt_Up", "weight_Nonprompt_Down", "weight_NonpromptMu_Up",
     "weight_NonpromptMu_Down", "weight_NonpromptEl_Up", "weight_NonpromptEl_Down"};
 // SR RNTuple MC weight-only systematics (data/TriLeptonSystematics.yaml) and the trigger SF per channel
-const char *kTrigSyst[TriLepton::kNCh] = {"EMuTrigSF", "DblMuTrigSF", "EMuTrigSF"}; // 2E1MU: no RNTuple
+const char *kTrigSyst[TriLepton::kNCh] = {"EMuTrigSF", "DblMuTrigSF", "EMuTrigSF"}; // 2E1MU: EMu (as its MC weight)
 // generator matching of the signal A -> mu mu daughters
 constexpr float kAMatchDR = 0.1f;
 constexpr int kPdgA = 36;
@@ -172,7 +172,7 @@ void TriLepton::initializeAnalyzer() {
             if (IsMuonVar(activeEvtVars_[li])) preMuVars_.push_back(activeEvtVars_[li]);
             if (IsElectronVar(activeEvtVars_[li])) preElVars_.push_back(activeEvtVars_[li]);
         }
-    cout << "[TriLepton] 1E2Mu " << run1E2Mu_ << ", 3Mu " << run3Mu_ << ", 2E1Mu (ttZ CR) " << run2E1Mu_
+    cout << "[TriLepton] 1E2Mu " << run1E2Mu_ << ", 3Mu " << run3Mu_ << ", 2E1Mu (SB eemu) " << run2E1Mu_
          << ", conversion sample " << isConvSample_
          << ", DY 2J " << isDY2J_ << ", stitch max " << stitchMax_ << (IsDATA ? ", data: SR blinded" : "")
          << ", SRTree " << srTree_ << ", TrainTree " << trainTree_ << ", QuantObj " << quantObj_
@@ -182,7 +182,8 @@ void TriLepton::initializeAnalyzer() {
 }
 
 // ---------------------------------------------------------------------------
-// SR RNTuples (PLAN_Signal S3, S4, S5). One RNTuple per channel and lane; every field is bound to tv_.
+// SR RNTuples (PLAN_Signal S3, S4, S5) and SB RNTuples (e e mu). One RNTuple per channel and lane; every
+// field is bound to tv_.
 void TriLepton::BookTrees() {
     activeEvtVars_.assign(1, EvtVar::Central);
     std::vector<std::pair<EvtVar, std::string>> evtLanes;
@@ -207,11 +208,20 @@ void TriLepton::BookTrees() {
         BindObjectFields(h); // PLAN_ParticleNet P1: every lane
     };
     for (int ch = 0; ch < kNCh; ++ch) {
-        if (!RunCh(ch) || ch == k2E1Mu) continue; // ttZ CR: histograms only
-        const std::string prefix = std::string("SR_") + kChName[ch] + "_";
+        if (!RunCh(ch)) continue;
+        const bool sb = ch == k2E1Mu;
+        const bool sigFields = isSignal_ && !sb; // generator A matching and theory weights: SR only
+        const std::string prefix = std::string(sb ? "SB_" : "SR_") + kChName[ch] + "_";
         auto &lanes = treeLanes_[ch];
         if (IsDATA) {
-            // nonprompt sideband only: the tight SR data stay blinded
+            // SR: nonprompt sideband only (the tight SR data stay blinded); SB: Central (not blinded), Nonprompt
+            if (sb) {
+                TreeLane d;
+                d.name = "Central";
+                d.handle = BookRNTuple(prefix + d.name, RNTupleOutputProfile::Sparse);
+                bindBase(d.handle);
+                lanes.push_back(std::move(d));
+            }
             TreeLane l;
             l.name = "Nonprompt";
             l.handle = BookRNTuple(prefix + l.name, RNTupleOutputProfile::Sparse);
@@ -246,7 +256,7 @@ void TriLepton::BookTrees() {
         central.handle = BookRNTuple(prefix + central.name, RNTupleOutputProfile::Sparse);
         bindBase(central.handle);
         for (std::size_t k = 0; k < wf.size(); ++k) central.handle.Field(wf[k].name, tv_.wVar[k]);
-        if (isSignal_) {
+        if (sigFields) {
             central.handle.Field("matchedPair", tv_.matchedPair).Field("w_scale", tv_.wScale)
                 .Field("w_pdf", tv_.wPdf).Field("w_ps", tv_.wPs);
         }
@@ -257,10 +267,10 @@ void TriLepton::BookTrees() {
             l.name = el.second;
             l.handle = BookRNTuple(prefix + l.name, RNTupleOutputProfile::Sparse);
             bindBase(l.handle);
-            if (isSignal_) l.handle.Field("matchedPair", tv_.matchedPair);
+            if (sigFields) l.handle.Field("matchedPair", tv_.matchedPair);
             lanes.push_back(std::move(l));
         }
-        cout << "[TriLepton] SR RNTuples " << kChName[ch] << ":";
+        cout << "[TriLepton] " << (sb ? "SB" : "SR") << " RNTuples " << kChName[ch] << ":";
         for (const auto &l : lanes) cout << " " << prefix << l.name;
         cout << "; Central weight fields:";
         for (const auto &f : wf) cout << " " << f.name;
@@ -304,7 +314,7 @@ void TriLepton::BookTrainTrees() {
     trainPrescale_ = n;
     cout << "[TriLepton] training prescale " << trainPrescale_ << " (" << key << ", " << yaml << ")" << endl;
     for (int ch = 0; ch < kNCh; ++ch) {
-        if (!RunCh(ch) || ch == k2E1Mu) continue; // ttZ CR: histograms only
+        if (!RunCh(ch) || ch == k2E1Mu) continue; // no training RNTuple for e e mu
         const std::string name = std::string("Train_") + kChName[ch];
         auto &h = trainTrees_[ch];
         h = BookRNTuple(name, RNTupleOutputProfile::Sparse);
@@ -459,7 +469,7 @@ int TriLepton::LeptonType(bool electron, std::size_t i) {
 // electron needs > 15 GeV in its lane). An event failing it has no channel in any lane, so it fills
 // nothing anywhere and skips the event filters, the jet veto map (JEC/JER and JetID of all jets) and
 // the lanes. The corrections are deterministic per event (counter-based / per-event seeds), so the
-// other events are unchanged. e e mu (Central lane only): >= 1 muon and >= 2 such electrons.
+// other events are unchanged. e e mu: >= 1 muon and >= 2 such electrons.
 bool TriLepton::PassLeptonPreCheck() const {
     int nMu = 0;
     for (std::size_t i = 0; i < muBits_.size(); ++i) {
@@ -494,7 +504,7 @@ bool TriLepton::PassLeptonPreCheck() const {
 // TrainTree (MC, Central lane): loose-not-tight events and events failing the conversion sample
 // filter continue to the jets for c.passTrain (>= 2 jets, any N_b) but enter no histogram, cutflow
 // or region (c.inReg all false), so the histogram output is unchanged.
-// e e mu (ttZ CR, 2E1MU): Central lane only (histograms), no TrainTree, not blinded.
+// e e mu (SB_eemu and ZG, 2E1MU): no TrainTree, not blinded; the event-loop lanes evaluate the SB only.
 bool TriLepton::SelectLane(EvtVar v, const Event &ev, float w0, Cand &c) {
     const bool central = v == EvtVar::Central;
     // loose muons, veto electrons (= loose; only their number and the jet cleaning use them) and the
@@ -510,7 +520,7 @@ bool TriLepton::SelectLane(EvtVar v, const Event &ev, float w0, Cand &c) {
 
     const bool is1E2Mu = run1E2Mu_ && mu.size() == 2 && c.elVeto.size() == 1 && el.size() == 1;
     const bool is3Mu = run3Mu_ && mu.size() == 3 && c.elVeto.empty();
-    const bool is2E1Mu = run2E1Mu_ && central && mu.size() == 1 && c.elVeto.size() == 2 && el.size() == 2;
+    const bool is2E1Mu = run2E1Mu_ && mu.size() == 1 && c.elVeto.size() == 2 && el.size() == 2;
     if (!is1E2Mu && !is3Mu && !is2E1Mu) return false;
     const int ch = is1E2Mu ? k1E2Mu : (is3Mu ? k3Mu : k2E1Mu);
     c.ch = ch;
@@ -579,7 +589,7 @@ bool TriLepton::SelectLane(EvtVar v, const Event &ev, float w0, Cand &c) {
         c.mass2 = c.pT2 = -1.f;
         c.pairMu = {{{{static_cast<int>(mu[0]), static_cast<int>(mu[1])}}, {{-1, -1}}}};
     } else if (ch == k2E1Mu) {
-        // OS electrons, m(ee) > 12 GeV (as the dimuon pairs); TTZ adds 60 < m(ee) < 120 GeV, ZG (Z -> e e
+        // OS electrons, m(ee) > 12 GeV (as the dimuon pairs); SB adds 60 < m(ee) < 120 GeV, ZG (Z -> e e
         // gamma*, gamma* -> mu mu with one muon lost) m(ee) off the Z and m(e e mu) on it. Z candidate =
         // the electron pair, the muon outside it
         if (electrons_[el[0]].Charge() + electrons_[el[1]].Charge() != 0) return false;
@@ -596,7 +606,7 @@ bool TriLepton::SelectLane(EvtVar v, const Event &ev, float w0, Cand &c) {
         x.v[kZMass] = mll; x.has[kZMass] = true;
         x.v[kNonZPt] = pm[0].Pt(); x.has[kNonZPt] = true;
         x.v[kNonZEta] = pm[0].Eta(); x.has[kNonZEta] = true;
-        c.mass1 = mll; // no RNTuple for 2E1MU
+        c.mass1 = mll; // SB RNTuple: m(ee)
         c.pT1 = static_cast<float>((pe[0] + pe[1]).Pt());
         c.mass2 = c.pT2 = -1.f;
         c.pairMu = {{{{-1, -1}}, {{-1, -1}}}};
@@ -685,13 +695,14 @@ bool TriLepton::SelectLane(EvtVar v, const Event &ev, float w0, Cand &c) {
     c.nB = nB;
     auto &inReg = c.inReg;
     if (!central) {
-        // event-loop lane (MC, tight, conversion filter passed; never 2E1MU): only the SR decision is used
-        // (executeEvent), which needs no MET; the lane MET is computed for the SR RNTuple entry only
+        // event-loop lane (MC, tight, conversion filter passed): only the SR (SB for e e mu) decision is used
+        // (executeEvent), which needs no MET; the lane MET is computed for the RNTuple entry only
         inReg.fill(false);
-        inReg[kSR] = nJ >= 2 && nB >= 1;
-        c.anyReg = inReg[kSR];
+        const int tr = TreeRegion(ch);
+        inReg[tr] = nJ >= 2 && nB >= 1 && (tr == kSR || (x.v[kPairMass] > 60.f && x.v[kPairMass] < 120.f));
+        c.anyReg = inReg[tr];
         c.passTrain = false;
-        if (!inReg[kSR]) return false;
+        if (!inReg[tr]) return false;
         LaneMET(v, ev, c.metPt, c.metPhi);
         return true;
     }
@@ -714,8 +725,8 @@ bool TriLepton::SelectLane(EvtVar v, const Event &ev, float w0, Cand &c) {
     inReg[kZFake] = srCh && nJ >= 2 && nB == 0 && onZ;
     inReg[kZG] = met < 40.f && nB == 0 && allOffZ && std::fabs(x.v[kM3l] - kMZ) < 10.f; // also e e mu
     inReg[kWZ] = srCh && met > 40.f && nB == 0 && onZ;
-    // ttZ CR (e e mu): not blinded, no SR in this channel
-    inReg[kTTZ] = !srCh && nJ >= 2 && nB >= 1 && x.v[kPairMass] > 60.f && x.v[kPairMass] < 120.f;
+    // SB_eemu (e e mu): not blinded, no SR in this channel (same definition in the event-loop lanes above)
+    inReg[kSB] = !srCh && nJ >= 2 && nB >= 1 && x.v[kPairMass] > 60.f && x.v[kPairMass] < 120.f;
     if (IsDATA && allTight) inReg[kSR] = false; // blinded
     if (!histEvt) inReg.fill(false);             // TrainTree-only MC events
     bool any = false;
@@ -779,7 +790,7 @@ void TriLepton::SetTreeBase(const Cand &c) {
     tv_.run = static_cast<int>(RunNumber.get());
     tv_.lumi = static_cast<int>(luminosityBlock.get());
     tv_.event = static_cast<std::uint64_t>(event.get());
-    if (isSignal_) tv_.matchedPair = MatchedPair(c);
+    if (isSignal_ && c.ch != k2E1Mu) tv_.matchedPair = MatchedPair(c);
     // object fields (PLAN_ParticleNet P1): every vector is rewritten for every entry
     tv_.lepPt.clear(); tv_.lepEta.clear(); tv_.lepPhi.clear(); tv_.lepMass.clear();
     tv_.lepCharge.clear(); tv_.lepIsMuon.clear(); tv_.lepIsTight.clear();
@@ -855,14 +866,16 @@ void TriLepton::FillTrain(const Event &ev, float w0, const Cand &c) {
 }
 
 // ---------------------------------------------------------------------------
-// Histograms and the Central / Nonprompt SR RNTuples of the Central lane.
+// Histograms and the Central / Nonprompt SR (SB) RNTuples of the Central lane.
 void TriLepton::ProcessCentral(const Event &ev, float w0, const Cand &c) {
     const int ch = c.ch;
     const auto &x = c.x;
     const auto &inReg = c.inReg;
+    const int tr = TreeRegion(ch);
+    const bool sb = ch == k2E1Mu;
     if (c.allTight) {
         std::array<std::array<float, kNBTagLanes>, kNWFactors> fv{};
-        const bool allVar = srTree_ && runSyst_ && inReg[kSR];
+        const bool allVar = srTree_ && runSyst_ && inReg[tr];
         const float w = IsDATA ? w0 : MCWeight(ev, w0, c, allVar, fv);
         for (int r = 0; r < kNReg; ++r) {
             if (!inReg[r]) continue;
@@ -875,18 +888,18 @@ void TriLepton::ProcessCentral(const Event &ev, float w0, const Cand &c) {
                 for (const auto &tf : c.elTypeFlav) truth_[ch][r].elTypeVsFlav.Fill(static_cast<double>(tf.first), static_cast<double>(tf.second), static_cast<double>(w));
             }
         }
-        if (srTree_ && inReg[kSR]) {
-            if (IsDATA) throw SKNano::LogicError("[TriLepton] tight data event in the SR (blinded)");
+        if (srTree_ && inReg[tr]) {
+            if (IsDATA && !sb) throw SKNano::LogicError("[TriLepton] tight data event in the SR (blinded)");
             SetTreeBase(c);
             tv_.weight = w;
             const auto &wf = wFields_[ch];
-            for (std::size_t k = 0; k < wf.size(); ++k) {
+            for (std::size_t k = 0; k < wf.size() && !IsDATA; ++k) {
                 // full weight with one factor varied
                 float wv = w0;
                 for (int f = 0; f < kNWFactors; ++f) wv *= fv[f][f == wf[k].factor ? wf[k].index : 0];
                 tv_.wVar[k] = wv;
             }
-            if (isSignal_) {
+            if (isSignal_ && !sb) {
                 tv_.wScale.assign(LHEScaleWeight.size(), 0.f);
                 for (std::size_t i = 0; i < tv_.wScale.size(); ++i) tv_.wScale[i] = LHEScaleWeight[i];
                 tv_.wPdf.assign(LHEPdfWeight.size(), 0.f);
@@ -918,11 +931,11 @@ void TriLepton::ProcessCentral(const Event &ev, float w0, const Cand &c) {
             h_[ch][r][l].Fill(x, fw);
         }
     }
-    if (srTree_ && inReg[kSR]) {
+    if (srTree_ && inReg[tr]) {
         SetTreeBase(c);
         tv_.weight = fws[0];
         for (int j = 1; j < kNNonpromptLanes; ++j) tv_.wVar[j - 1] = fws[j];
-        treeLanes_[ch][0].handle.Fill();
+        treeLanes_[ch][sb ? 1 : 0].handle.Fill(); // data SB: lane 0 is Central
     }
 }
 
@@ -965,16 +978,16 @@ void TriLepton::executeEvent() {
             FillTrain(ev, w0, c);
     }
 
-    // event-loop variations: SR RNTuples only (MC, SRTree + RunSyst)
+    // event-loop variations: SR / SB RNTuples only (MC, SRTree + RunSyst)
     if (!srTree_ || !runSyst_ || IsDATA) return;
     // treeLanes_[ch][li] is the lane of activeEvtVars_[li] in both channels (BookTrees)
     bool genReady = false;
     for (std::size_t li = 1; li < activeEvtVars_.size(); ++li) {
         const EvtVar v = activeEvtVars_[li];
-        if (!SelectLane(v, ev, w0, c) || !c.inReg[kSR]) continue;
+        if (!SelectLane(v, ev, w0, c) || !c.inReg[TreeRegion(c.ch)]) continue;
         std::array<std::array<float, kNBTagLanes>, kNWFactors> fv{};
         const float w = MCWeight(ev, w0, c, false, fv);
-        if (isSignal_ && !genReady) {
+        if (isSignal_ && !genReady && c.ch != k2E1Mu) {
             FindGenAMuons();
             genReady = true;
         }
